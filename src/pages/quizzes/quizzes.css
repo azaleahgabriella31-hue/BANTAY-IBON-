@@ -1,0 +1,36 @@
+/* Quizzes Landing Page */
+
+.quiz-tier-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 286px;
+  transition: transform var(--dur-base) var(--ease-atlas), box-shadow var(--dur-base) var(--ease-atlas), border-color var(--dur-base) var(--ease-atlas);
+}
+
+.quiz-tier-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.quiz-tier-card__title {
+  margin-top: 2px;
+}
+
+.quiz-tier-card__desc {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.quiz-tier-card__count {
+  margin-top: auto;
+  font-size: 0.86rem;
+  color: var(--muted);
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.quiz-tier-card__cta {
+  margin-top: 4px;
+}

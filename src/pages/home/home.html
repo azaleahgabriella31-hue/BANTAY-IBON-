@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bantay Ibon — Philippine Endangered Bird Guide</title>
+    <meta
+      name="description"
+      content="Discover Philippine endangered birds, habitats, conservation laws, quizzes, a private Bird Journal, and Birdie."
+    />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./home.css" />
+  </head>
+  <body class="page-home">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main">
+        <!-- Hero: Interactive Philippine Eagle & Rainforest Experience -->
+        <section
+          class="hero-atlas"
+          id="hero-eagle-section"
+          data-eagle-view="settled"
+          aria-label="Philippine Eagle Interactive Rainforest Hero"
+        >
+          <div class="hero-atlas__stage" id="hero-eagle-stage">
+            <div class="hero-atlas__parallax-backdrop" data-parallax-depth="0.35" aria-hidden="true"></div>
+
+            <div class="hero-atlas__eagle-plane" data-parallax-depth="0.9">
+              <img
+                src="/src/assets/images/hero_eagle_settled_1795879701632.jpg"
+                alt="Philippine Eagle (Pithecophaga jefferyi) perched with distinctive golden-brown crest and detailed brown-and-white feathers against a misty Philippine rainforest canopy"
+                class="hero-atlas__layer hero-atlas__layer--settled"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+
+            <div class="hero-atlas__mist hero-atlas__mist--back" data-parallax-depth="0.55" aria-hidden="true"></div>
+            <div class="hero-atlas__canopy-light" data-parallax-depth="0.7" aria-hidden="true"></div>
+            <canvas
+              id="hero-rainforest-particles"
+              class="hero-atlas__particles"
+              aria-hidden="true"
+            ></canvas>
+            <div class="hero-atlas__mist hero-atlas__mist--front" data-parallax-depth="1.25" aria-hidden="true"></div>
+            <div class="hero-atlas__scrim" aria-hidden="true"></div>
+          </div>
+
+          <div class="container hero-atlas__layout">
+            <div class="hero-atlas__content">
+              <h1 class="hero-atlas__title hero-stagger hero-stagger--1">
+                Discover the birds <span class="hero-atlas__title-accent">of the Philippines</span>
+              </h1>
+              <p class="hero-atlas__lead hero-stagger hero-stagger--3">
+                Explore endemic and threatened birdlife across the archipelago, check conservation statuses, and protect fragile forest and wetland habitats.
+              </p>
+              <div class="hero-atlas__actions hero-stagger hero-stagger--4">
+                <a href="/src/pages/explore/explore.html" class="btn btn-primary btn--prism hero-cta-primary">
+                  <span>Explore Birds</span>
+                  <span class="btn__chip" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17L17 7M9 7h8v8"/></svg>
+                  </span>
+                </a>
+                <a href="/src/pages/conservation/conservation.html" class="btn btn--prism hero-cta-secondary">
+                  <span>Conservation Guide</span>
+                  <span class="btn__chip" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 01: Core Conservation Statement (Framed Ivory Band) -->
+        <section class="page-section home-band home-principles-band" aria-labelledby="principles-heading">
+          <div class="container">
+            <div class="home-principles-stack" data-reveal>
+              <h2 id="principles-heading" class="home-statement-h2">
+                Making Philippine bird conservation <span class="editorial-accent">measurable, verifiable, and actionable</span>
+              </h2>
+
+              <div class="editorial-rows home-principle-rows">
+                <article class="editorial-row" data-reveal data-reveal-delay="1">
+                  <h3>Documenting threatened endemic species</h3>
+                  <p class="prose">
+                    Every published profile tracks IUCN threat levels, preferred rainforest or coastal habitats, physical field traits, and distribution across Luzon, Visayas, and Mindanao.
+                  </p>
+                </article>
+                <article class="editorial-row" data-reveal data-reveal-delay="2">
+                  <h3>Connecting sightings with legal stewardship</h3>
+                  <p class="prose">
+                    Citizens, students, and researchers can match sightings directly with Philippine Republic Acts, DENR rescue protocols, and regional wildlife emergency contacts.
+                  </p>
+                </article>
+              </div>
+
+              <div class="home-principles-actions">
+                <a
+                  href="/src/pages/login/login.html?next=%2Fsrc%2Fpages%2Fbird-journal%2Fbird-journal.html"
+                  id="home-record-sightings-btn"
+                  class="btn btn--prism btn--prism-surface home-light-green-btn"
+                >
+                  <span>Record Sightings</span>
+                  <span class="btn__chip" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Daily Spotlight: Bird of the Day (Matching Explore Birds Band Dimensions) -->
+        <section class="page-section home-band home-botd-band" data-reveal aria-labelledby="botd-heading">
+          <div class="container">
+            <div class="section-head">
+              <div>
+                <h2 id="botd-heading" class="home-section-h2">Bird of the Day</h2>
+              </div>
+              <button
+                type="button"
+                id="botd-favorite-btn"
+                class="bird-fav-btn botd-fav-btn"
+                aria-pressed="false"
+                aria-label="Save Bird of the Day to Favorite Species"
+                title="Save to Favorite Species"
+                hidden
+              >
+                <span class="bird-fav-icon" aria-hidden="true"></span>
+                <span class="botd-fav-btn__label" hidden>Saved</span>
+              </button>
+            </div>
+            <div id="bird-of-the-day-container">
+              <div class="skeleton-card" style="height:280px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 02: Featured Philippine Birds (Cream Section Background) -->
+        <section class="page-section home-band" aria-labelledby="featured-birds-heading">
+          <div class="container">
+            <div class="section-head" data-reveal>
+              <div>
+                <h2 id="featured-birds-heading" class="home-section-h2">Explore Philippine Birds</h2>
+              </div>
+              <a
+                href="/src/pages/explore/explore.html"
+                id="home-open-directory-btn"
+                class="btn btn--prism btn--prism-surface btn-sm home-light-green-btn"
+              >
+                <span>Open Directory</span>
+                <span class="btn__chip" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
+              </a>
+            </div>
+            <div id="featured-birds-grid" class="species-grid" data-reveal data-reveal-delay="1">
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 03: Dark Forest Research & Stewardship Band -->
+        <section class="page-section dark-science-band" aria-labelledby="why-bantay-heading">
+          <div class="container">
+            <article class="dark-science-article" data-reveal>
+              <div class="home-editorial-main">
+                <h2 id="why-bantay-heading" class="home-statement-h2">
+                  Monitoring avian biodiversity as a living ecological network
+                </h2>
+
+                <ol class="dark-numbered-list">
+                  <li class="dark-numbered-item" data-reveal data-reveal-delay="1">
+                    <span class="dark-numbered-item__num tabular-nums">01</span>
+                    <p>
+                      Habitat fragmentation across lowland dipterocarp forests and coastal wetlands demands continuous monitoring before localized declines go unnoticed.
+                    </p>
+                  </li>
+                  <li class="dark-numbered-item" data-reveal data-reveal-delay="2">
+                    <span class="dark-numbered-item__num tabular-nums">02</span>
+                    <p>
+                      Citizen birders, students, and local communities generate vital field sightings when equipped with structured Bird Journals and reliable identification guides.
+                    </p>
+                  </li>
+                  <li class="dark-numbered-item" data-reveal data-reveal-delay="3">
+                    <span class="dark-numbered-item__num tabular-nums">03</span>
+                    <p>
+                      Multimodal visual guidance paired with verified Philippine species records makes rapid educational identification accessible anywhere.
+                    </p>
+                  </li>
+                </ol>
+
+                <strong class="dark-closing-thesis">
+                  Bantay Ibon unites species science, community reporting, and wildlife law in one platform.
+                </strong>
+              </div>
+            </article>
+
+            <article class="dark-science-article dark-science-article--divided" data-reveal aria-labelledby="conservation-heading">
+              <div class="home-editorial-main">
+                <h2 id="conservation-heading" class="home-statement-h2">
+                  Protection fails when science stays isolated from communities
+                </h2>
+                <div class="dark-two-col-copy">
+                  <p>
+                    Field research that communities cannot access rarely translates into local habitat protection. Awareness without clear emergency contacts leaves injured or illegally traded birds vulnerable during critical hours.
+                  </p>
+                  <p>
+                    Pairing published species records, conservation guides, Republic Act references, and rapid reporting directories gives everyday Filipinos clear steps to protect native wildlife.
+                  </p>
+                </div>
+
+                <div id="home-conservation-list" class="home-resource-list dark-resource-list"></div>
+
+                <div class="home-panel-actions dark-panel-actions">
+                  <a href="/src/pages/emergency-contacts/emergency-contacts.html" class="footer-cta-btn">
+                    <span>Wildlife Emergency Contacts</span>
+                    <span class="footer-cta-btn__chip" aria-hidden="true">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17L17 7M9 7h8v8"/></svg>
+                    </span>
+                  </a>
+                  <a href="/src/pages/laws/laws.html" class="footer-cta-btn">
+                    <span>Philippine Wildlife Laws</span>
+                    <span class="footer-cta-btn__chip" aria-hidden="true">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    </span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 04: Interactive Quizzes & Private Bird Journal -->
+        <section class="page-section home-band home-quiz-band" aria-labelledby="quiz-pillars-heading">
+          <div class="container atlas-split-2">
+            <article class="atlas-panel home-editorial-panel home-quiz-panel" data-reveal>
+              <h2 id="quiz-pillars-heading" class="home-panel-title">Test Your Knowledge</h2>
+              <p class="editorial-lead">
+                Challenge yourself across Easy, Medium, and Hard assessments covering Philippine bird ecology, habitats, and conservation policy.
+              </p>
+              <div class="home-quiz-tiers">
+                <div class="home-quiz-tier">
+                  <strong>Easy</strong>
+                  <span>Foundational Philippine bird facts</span>
+                </div>
+                <div class="home-quiz-tier">
+                  <strong>Medium</strong>
+                  <span>Habitats, traits, and threats</span>
+                </div>
+                <div class="home-quiz-tier">
+                  <strong>Hard</strong>
+                  <span>Biodiversity and conservation policy</span>
+                </div>
+              </div>
+              <div class="home-panel-actions">
+                <a href="/src/pages/quizzes/quizzes.html" class="btn btn-primary btn--prism">
+                  <span>Start Quiz</span>
+                  <span class="btn__chip" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </span>
+                </a>
+              </div>
+            </article>
+
+            <article class="atlas-panel home-editorial-panel" data-reveal data-reveal-delay="1">
+              <h2 class="home-panel-title">Learning and Discovery</h2>
+              <p class="editorial-lead">
+                Save threatened species, track quiz scores over time, and keep a private Bird Journal of field sightings, locations, and notes.
+              </p>
+              <div class="home-feature-metrics">
+                <div class="home-feature-metric">
+                  <strong>Saved Species Watchlist</strong>
+                  <p>Bookmark endemic species for quick field reference.</p>
+                </div>
+                <div class="home-feature-metric">
+                  <strong>Private Sightings Log</strong>
+                  <p>Record habitat notes, photographs, and observation dates.</p>
+                </div>
+              </div>
+              <div class="home-panel-actions">
+                <a href="/src/pages/bird-journal/bird-journal.html" class="btn btn-secondary">Open Bird Journal</a>
+                <a href="/src/pages/favorites/favorites.html" class="btn btn-ghost">Saved Watchlist</a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 05: Birdie Showcase CTA Band (Cream Section Background) -->
+        <section class="page-section home-band home-ai-band" aria-labelledby="ai-intro-heading">
+          <div class="container">
+            <div class="home-ai-callout" data-reveal>
+              <div class="home-ai-callout__copy">
+                <h2 id="ai-intro-heading" class="home-statement-h2">
+                  Explore traits, behaviors, and visual clues with <span class="editorial-accent">Birdie</span>
+                </h2>
+                <p class="editorial-lead">
+                  Ask natural-language questions about Philippine birds or upload field photographs for identification guidance grounded in our species records.
+                </p>
+                <p class="form-hint home-ai-note">
+                  Note: AI-generated bird identifications are educational guides and are not scientifically verified determinations.
+                </p>
+              </div>
+              <div class="home-ai-callout__actions">
+                <a href="/src/pages/ai-chat/ai-chat.html" class="btn btn-primary btn--prism">
+                  <span>Open AI Chat</span>
+                  <span class="btn__chip" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17L17 7M9 7h8v8"/></svg>
+                  </span>
+                </a>
+                <a href="/src/pages/help-center/help-center.html" class="btn btn-ghost">Platform Guide</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./home.js"></script>
+  </body>
+</html>

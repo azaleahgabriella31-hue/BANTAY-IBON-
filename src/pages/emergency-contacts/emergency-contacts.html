@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Emergency Contacts — Bantay Ibon</title>
+    <meta name="description" content="Official Philippine wildlife rescue agencies and emergency reporting contacts." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./emergency-contacts.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main">
+        <div class="container" style="padding-bottom:56px;">
+          <div class="page-header">
+            <h1>Wildlife Emergency Contacts</h1>
+            <p class="page-header__lead">
+              Contact authorized Philippine wildlife agencies if you encounter an injured wild bird, displaced chick, or suspected illegal wildlife trade.
+            </p>
+          </div>
+
+          <div id="contacts-region-bar" class="filter-bar" style="margin-bottom:24px;"></div>
+
+          <div id="contacts-grid" class="cards-grid-2">
+            <div class="skeleton-card" style="height:220px;"></div>
+            <div class="skeleton-card" style="height:220px;"></div>
+          </div>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./emergency-contacts.js"></script>
+  </body>
+</html>

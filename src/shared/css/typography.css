@@ -1,0 +1,114 @@
+/* Bantay Ibon Editorial Typography — Space Grotesk + Plus Jakarta Sans + JetBrains Mono */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+body {
+  color: var(--text-body);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.35rem, 4.7vw, 4.35rem);
+  line-height: 1.07;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: clamp(1.65rem, 3vw, 2.7rem);
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: clamp(1.18rem, 1.65vw, 1.48rem);
+  line-height: 1.26;
+  letter-spacing: 0;
+}
+
+h4 {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.38;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.editorial-accent {
+  color: var(--brand-secondary);
+}
+
+[data-theme="dark"] .editorial-accent,
+[data-light="dusk"] .editorial-accent {
+  color: var(--brand-secondary);
+}
+
+.scientific-name {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Editorial Section Label */
+.eyebrow {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--brand-secondary);
+}
+
+.dark-science-band .eyebrow {
+  color: #9EC4B2;
+}
+
+.prose {
+  max-width: 66ch;
+  color: var(--text-body);
+  line-height: 1.68;
+}
+
+.editorial-lead {
+  margin-top: 14px;
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 1.03rem;
+  line-height: 1.64;
+}
+
+.prose p + p {
+  margin-top: 1rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.meta-sep {
+  opacity: 0.6;
+}

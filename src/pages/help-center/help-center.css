@@ -1,0 +1,39 @@
+/* Help Center Page */
+
+.help-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.help-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.help-article__content {
+  margin-top: 14px;
+  margin-left: 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--brand-secondary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background-color: var(--surface-elevated);
+  color: var(--text-body);
+  font-size: 1rem;
+  font-weight: 500;
+  white-space: pre-line;
+  line-height: 1.72;
+  max-width: none;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .help-article__content {
+    margin-left: 0;
+    padding: 12px 14px;
+  }
+}

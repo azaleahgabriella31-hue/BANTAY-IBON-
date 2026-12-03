@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quizzes — Bantay Ibon</title>
+    <meta name="description" content="Test your knowledge of Philippine birds and conservation across Easy, Medium, and Hard levels." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./quizzes.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main">
+        <div class="container">
+          <div class="page-header">
+            <h1>Philippine Bird Quizzes</h1>
+            <p class="page-header__lead">
+              Choose a difficulty level to test your understanding of Philippine avian species, habitats, and conservation laws.
+            </p>
+          </div>
+
+          <div id="quizzes-status-banner" style="margin-bottom:24px;"></div>
+
+          <section class="species-grid" id="quiz-difficulty-grid" aria-label="Quiz difficulty levels">
+            <article class="atlas-panel quiz-tier-card">
+              <h2 class="quiz-tier-card__title">Easy</h2>
+              <p class="quiz-tier-card__desc">
+                Start your bird discovery journey with basic knowledge about Philippine birds.
+              </p>
+              <p class="quiz-tier-card__count tabular-nums" data-count-for="easy">Checking available questions</p>
+              <a href="/src/pages/quiz-session/quiz-session.html?difficulty=easy" class="btn btn-primary quiz-tier-card__cta">Start Easy Quiz</a>
+            </article>
+
+            <article class="atlas-panel quiz-tier-card">
+              <h2 class="quiz-tier-card__title">Medium</h2>
+              <p class="quiz-tier-card__desc">
+                Challenge yourself with more detailed questions about bird species and conservation.
+              </p>
+              <p class="quiz-tier-card__count tabular-nums" data-count-for="medium">Checking available questions</p>
+              <a href="/src/pages/quiz-session/quiz-session.html?difficulty=medium" class="btn btn-primary quiz-tier-card__cta">Start Medium Quiz</a>
+            </article>
+
+            <article class="atlas-panel quiz-tier-card">
+              <h2 class="quiz-tier-card__title">Hard</h2>
+              <p class="quiz-tier-card__desc">
+                Test your deeper understanding of Philippine biodiversity and endangered wildlife.
+              </p>
+              <p class="quiz-tier-card__count tabular-nums" data-count-for="hard">Checking available questions</p>
+              <a href="/src/pages/quiz-session/quiz-session.html?difficulty=hard" class="btn btn-primary quiz-tier-card__cta">Start Hard Quiz</a>
+            </article>
+          </section>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./quizzes.js"></script>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+/* Laws and Regulations Page */
+
+.laws-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.laws-stack .atlas-panel .prose,
+.laws-stack .law-card__full {
+  max-width: none;
+  width: 100%;
+}
+
+.law-card__details {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  transition: background-color var(--dur-fast) var(--ease-atlas), border-color var(--dur-fast) var(--ease-atlas), padding var(--dur-fast) var(--ease-atlas);
+}
+
+.law-card__details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--sage);
+  list-style-position: inside;
+}
+
+.law-card__details summary:hover {
+  color: var(--brand-secondary);
+}
+
+.law-card__details[open] {
+  padding: 16px 20px;
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--brand-secondary);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-elevated);
+}
+
+.law-card__details[open] summary {
+  color: var(--text-primary);
+}
+
+.law-card__full {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-subtle);
+  color: var(--text-body);
+  white-space: pre-line;
+  line-height: 1.7;
+}

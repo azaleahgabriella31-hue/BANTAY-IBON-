@@ -1,0 +1,363 @@
+import { mountAdminShell } from '../admin-shell.js';
+import { escapeHtml } from '../../shared/js/utils/pure-logic.js';
+import {
+  adminListQuizQuestions,
+  adminSaveQuizQuestion,
+  adminDeleteQuizQuestion,
+  adminSaveTableRow,
+} from '../../shared/js/services/admin-service.js';
+import { openModal, closeModal } from '../../shared/js/components/modal.js';
+import { showToast } from '../../shared/js/components/toast.js';
+
+let questions = [];
+let diffFilter = 'all';
+let searchTerm = '';
+
+mountAdminShell('quiz-management', async (mainEl) => {
+  await loadAndRender(mainEl);
+});
+
+async function loadAndRender(mainEl) {
+  mainEl.innerHTML = '<div class="skeleton-card" style="height:260px;"></div>';
+  const { data, error } = await adminListQuizQuestions();
+  questions = data || [];
+
+  mainEl.innerHTML = `
+    <div class="admin-header">
+      <div>
+        <p class="eyebrow">Learning Assessment</p>
+        <h1>Quiz Management</h1>
+      </div>
+      <button type="button" id="add-question-btn" class="btn btn-primary btn-sm">+ Add Question</button>
+    </div>
+
+    ${error ? `<div class="form-error" style="margin-bottom:16px;">${escapeHtml(error)}</div>` : ''}
+
+    <div class="admin-toolbar">
+      <input type="search" id="quiz-search-input" class="form-control" style="flex:1 1 240px;" placeholder="Search quiz questions..." value="${escapeHtml(searchTerm)}" />
+      <select id="quiz-diff-filter" class="form-control" style="width:auto; min-width:170px;">
+        <option value="all" ${diffFilter === 'all' ? 'selected' : ''}>All Difficulties</option>
+        <option value="easy" ${diffFilter === 'easy' ? 'selected' : ''}>Easy</option>
+        <option value="medium" ${diffFilter === 'medium' ? 'selected' : ''}>Medium</option>
+        <option value="hard" ${diffFilter === 'hard' ? 'selected' : ''}>Hard</option>
+      </select>
+    </div>
+
+    <div id="quiz-table-host"></div>
+  `;
+
+  document.getElementById('add-question-btn')?.addEventListener('click', () => {
+    openQuestionModal(null, mainEl);
+  });
+
+  document.getElementById('quiz-search-input')?.addEventListener('input', (e) => {
+    searchTerm = e.target.value.trim().toLowerCase();
+    renderTable(mainEl);
+  });
+
+  document.getElementById('quiz-diff-filter')?.addEventListener('change', (e) => {
+    diffFilter = e.target.value;
+    renderTable(mainEl);
+  });
+
+  renderTable(mainEl);
+}
+
+function renderTable(mainEl) {
+  const host = document.getElementById('quiz-table-host');
+  if (!host) return;
+
+  const filtered = questions.filter((q) => {
+    if (diffFilter !== 'all' && String(q.difficulty || '').toLowerCase() !== diffFilter) return false;
+    if (searchTerm && !String(q.question_text || '').toLowerCase().includes(searchTerm)) return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    host.innerHTML = `
+      <div class="empty-state">
+        <h2 class="empty-state__title">${questions.length === 0 ? 'No Quiz Questions Yet' : 'No Matching Questions'}</h2>
+        <p class="empty-state__desc">Create Easy, Medium, or Hard questions backed by Supabase answer keys.</p>
+      </div>
+    `;
+    return;
+  }
+
+  host.innerHTML = `
+    <div class="table-wrap">
+      <table class="atlas-table">
+        <thead>
+          <tr>
+            <th>Question</th>
+            <th>Type</th>
+            <th>Difficulty</th>
+            <th>Options</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered
+            .map((q) => {
+              const typeLabel = q.question_type === 'true_false' ? 'True / False' : 'Multiple Choice';
+              return `
+                <tr>
+                  <td style="max-width:360px;">${escapeHtml(q.question_text)}</td>
+                  <td>${escapeHtml(typeLabel)}</td>
+                  <td style="text-transform:capitalize;">${escapeHtml(q.difficulty || 'easy')}</td>
+                  <td class="tabular-nums">${(q.options || []).length}</td>
+                  <td>
+                    <span class="status-label ${q.is_active ? 'status-label--lc' : 'status-label--neutral'}">
+                      ${q.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                      <button type="button" class="btn btn-sm btn-ghost" data-edit-q="${escapeHtml(q.id)}">Edit</button>
+                      <button type="button" class="btn btn-sm btn-secondary" data-toggle-q="${escapeHtml(q.id)}">
+                        ${q.is_active ? 'Deactivate' : 'Activate'}
+                      </button>
+                      <button type="button" class="btn btn-sm btn-danger" data-delete-q="${escapeHtml(q.id)}">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  host.querySelectorAll('[data-edit-q]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const q = questions.find((r) => r.id === btn.getAttribute('data-edit-q'));
+      if (q) openQuestionModal(q, mainEl);
+    });
+  });
+
+  host.querySelectorAll('[data-toggle-q]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const q = questions.find((r) => r.id === btn.getAttribute('data-toggle-q'));
+      if (!q) return;
+      btn.disabled = true;
+      try {
+        await adminSaveTableRow('quiz_questions', q.id, { is_active: !q.is_active });
+        showToast(q.is_active ? 'Question deactivated.' : 'Question activated.', 'success');
+        await loadAndRender(mainEl);
+      } catch (err) {
+        showToast(err.message, 'error');
+        btn.disabled = false;
+      }
+    });
+  });
+
+  host.querySelectorAll('[data-delete-q]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const q = questions.find((r) => r.id === btn.getAttribute('data-delete-q'));
+      if (!q) return;
+      openModal({
+        title: 'Delete Quiz Question',
+        bodyHtml: `
+          <p>Delete this quiz question and its options? Existing attempt history linked to this question may prevent deletion if referenced.</p>
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+            <button type="button" class="btn btn-ghost" data-modal-close>Cancel</button>
+            <button type="button" id="confirm-del-q" class="btn btn-danger">Delete Question</button>
+          </div>
+        `,
+      });
+      document.getElementById('confirm-del-q')?.addEventListener('click', async (e) => {
+        e.currentTarget.disabled = true;
+        try {
+          await adminDeleteQuizQuestion(q.id);
+          closeModal();
+          showToast('Quiz question deleted.', 'success');
+          await loadAndRender(mainEl);
+        } catch (err) {
+          showToast(err.message, 'error');
+          e.currentTarget.disabled = false;
+        }
+      });
+    });
+  });
+}
+
+function openQuestionModal(existing, mainEl) {
+  const initialType = existing?.question_type === 'true_false' ? 'true_false' : 'multiple_choice';
+  const existingCorrectId = existing?.answer_key?.correct_option_id || null;
+  let draftOptions = existing?.options?.length
+    ? existing.options.map((o) => ({ text: o.option_text, isCorrect: o.id === existingCorrectId }))
+    : [
+        { text: '', isCorrect: true },
+        { text: '', isCorrect: false },
+        { text: '', isCorrect: false },
+        { text: '', isCorrect: false },
+      ];
+
+  openModal({
+    title: existing ? 'Edit Quiz Question' : 'Add Quiz Question',
+    bodyHtml: `
+      <form id="quiz-crud-form" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="form-group">
+          <label class="form-label" for="q-text">Question Prompt *</label>
+          <textarea id="q-text" class="form-control" required>${escapeHtml(existing?.question_text || '')}</textarea>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label class="form-label" for="q-type">Question Type *</label>
+            <select id="q-type" class="form-control">
+              <option value="multiple_choice" ${initialType === 'multiple_choice' ? 'selected' : ''}>Multiple Choice</option>
+              <option value="true_false" ${initialType === 'true_false' ? 'selected' : ''}>True or False</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="q-diff">Difficulty *</label>
+            <select id="q-diff" class="form-control">
+              <option value="easy" ${(existing?.difficulty || 'easy') === 'easy' ? 'selected' : ''}>Easy</option>
+              <option value="medium" ${existing?.difficulty === 'medium' ? 'selected' : ''}>Medium</option>
+              <option value="hard" ${existing?.difficulty === 'hard' ? 'selected' : ''}>Hard</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <label class="form-label">Answer Options &amp; Correct Answer Key *</label>
+            <button type="button" id="add-opt-btn" class="btn btn-sm btn-ghost">+ Add Option</button>
+          </div>
+          <div id="quiz-options-editor" class="quiz-options-stack"></div>
+          <span class="form-hint">Select the radio button next to the correct answer stored in quiz_answer_keys.</span>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
+          <input type="checkbox" id="q-active" ${existing?.is_active !== false ? 'checked' : ''} />
+          Active (included in public quizzes)
+        </label>
+
+        <div id="q-form-error" class="form-error" style="display:none;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-ghost" data-modal-close>Cancel</button>
+          <button type="submit" id="q-save-btn" class="btn btn-primary">${existing ? 'Save Question' : 'Create Question'}</button>
+        </div>
+      </form>
+    `,
+  });
+
+  const typeSelect = document.getElementById('q-type');
+  const addOptBtn = document.getElementById('add-opt-btn');
+  const optionsHost = document.getElementById('quiz-options-editor');
+
+  const renderOptionsEditor = () => {
+    const isTf = typeSelect.value === 'true_false';
+    addOptBtn.style.display = isTf ? 'none' : 'inline-flex';
+    if (isTf) {
+      const trueCorrect = draftOptions[0]?.isCorrect ?? true;
+      draftOptions = [
+        { text: 'True', isCorrect: trueCorrect },
+        { text: 'False', isCorrect: !trueCorrect },
+      ];
+    }
+
+    optionsHost.innerHTML = draftOptions
+      .map(
+        (opt, idx) => `
+        <div class="quiz-option-row">
+          <input type="radio" name="correct-opt-idx" value="${idx}" ${opt.isCorrect ? 'checked' : ''} aria-label="Mark option ${idx + 1} correct" />
+          <input type="text" class="form-control" data-opt-input="${idx}" value="${escapeHtml(opt.text)}" placeholder="Option ${idx + 1}" ${isTf ? 'readonly' : 'required'} />
+          ${
+            !isTf && draftOptions.length > 2
+              ? `<button type="button" class="btn btn-sm btn-ghost" data-remove-opt="${idx}">Remove</button>`
+              : ''
+          }
+        </div>
+      `
+      )
+      .join('');
+
+    optionsHost.querySelectorAll('[data-opt-input]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.getAttribute('data-opt-input'));
+        draftOptions[i].text = inp.value;
+      });
+    });
+
+    optionsHost.querySelectorAll('input[name="correct-opt-idx"]').forEach((rad) => {
+      rad.addEventListener('change', () => {
+        const idx = Number(rad.value);
+        draftOptions = draftOptions.map((o, i) => ({ ...o, isCorrect: i === idx }));
+      });
+    });
+
+    optionsHost.querySelectorAll('[data-remove-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-remove-opt'));
+        draftOptions.splice(idx, 1);
+        if (!draftOptions.some((o) => o.isCorrect) && draftOptions.length > 0) {
+          draftOptions[0].isCorrect = true;
+        }
+        renderOptionsEditor();
+      });
+    });
+  };
+
+  typeSelect.addEventListener('change', () => {
+    if (typeSelect.value === 'multiple_choice' && draftOptions.length === 2 && draftOptions[0].text === 'True') {
+      draftOptions = [
+        { text: '', isCorrect: true },
+        { text: '', isCorrect: false },
+        { text: '', isCorrect: false },
+        { text: '', isCorrect: false },
+      ];
+    }
+    renderOptionsEditor();
+  });
+
+  addOptBtn.addEventListener('click', () => {
+    draftOptions.push({ text: '', isCorrect: false });
+    renderOptionsEditor();
+  });
+
+  renderOptionsEditor();
+
+  document.getElementById('quiz-crud-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('q-form-error');
+    const saveBtn = document.getElementById('q-save-btn');
+    errEl.style.display = 'none';
+
+    const cleanTexts = draftOptions.map((o) => o.text.trim()).filter(Boolean);
+    if (cleanTexts.length < 2) {
+      errEl.textContent = 'Please provide at least two non-empty answer options.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    const correctIdx = Math.max(0, draftOptions.findIndex((o) => o.isCorrect));
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+
+    try {
+      await adminSaveQuizQuestion({
+        id: existing?.id || null,
+        questionPayload: {
+          question_text: document.getElementById('q-text').value.trim(),
+          question_type: typeSelect.value,
+          difficulty: document.getElementById('q-diff').value,
+          is_active: document.getElementById('q-active').checked,
+        },
+        optionsList: draftOptions.map((o) => o.text.trim()).filter(Boolean),
+        correctIndex: correctIdx,
+      });
+      closeModal();
+      showToast(existing ? 'Quiz question updated.' : 'Quiz question created.', 'success');
+      await loadAndRender(mainEl);
+    } catch (err) {
+      errEl.textContent = err.message || 'Unable to save quiz question.';
+      errEl.style.display = 'block';
+      saveBtn.disabled = false;
+      saveBtn.textContent = existing ? 'Save Question' : 'Create Question';
+    }
+  });
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — Bantay Ibon</title>
+    <meta name="description" content="Sign in to your Bantay Ibon account to access favorites, quizzes, AI conversation history, and your Bird Journal." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./login.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main auth-main">
+        <div class="container auth-container">
+          <section class="atlas-panel auth-card">
+            <p class="eyebrow">Welcome Back</p>
+            <h1 style="margin-top:6px;">Sign In to Bantay Ibon</h1>
+            <p style="margin-top:8px; color:var(--muted);">
+              Access your saved favorite species, quiz progress, AI conversation history, and private Bird Journal.
+            </p>
+
+            <form id="login-form" class="auth-form" novalidate>
+              <div class="form-group">
+                <label for="login-email" class="form-label">Email Address</label>
+                <input type="email" id="login-email" class="form-control" autocomplete="email" required />
+              </div>
+
+              <div class="form-group">
+                <label for="login-password" class="form-label">Password</label>
+                <input type="password" id="login-password" class="form-control" autocomplete="current-password" required />
+              </div>
+
+              <div id="login-feedback" aria-live="polite"></div>
+
+              <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%;">Sign In</button>
+            </form>
+
+            <div class="auth-links">
+              <a href="/src/pages/forgot-password/forgot-password.html">Forgot password?</a>
+              <a href="/src/pages/register/register.html">Create an account</a>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./login.js"></script>
+  </body>
+</html>

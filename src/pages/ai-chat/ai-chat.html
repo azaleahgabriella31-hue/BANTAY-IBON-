@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Chat — Bantay Ibon</title>
+    <meta name="description" content="Ask Birdie about Philippine birds, upload photographs for identification, and review saved conversations." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./ai-chat.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main">
+        <div class="container ai-workspace" id="ai-workspace">
+          <aside class="ai-history-sidebar" id="ai-history-sidebar" aria-label="Conversation history">
+            <div class="ai-history__top">
+              <button type="button" id="new-chat-btn" class="btn btn-primary btn-sm" style="flex:1;">+ New Chat</button>
+              <button type="button" id="close-sidebar-mobile" class="btn btn-ghost btn-sm mobile-only-btn" aria-label="Close history sidebar">Close</button>
+            </div>
+            <div class="form-group" style="padding:0 12px 10px;">
+              <label for="conv-search" class="sr-only">Search conversations</label>
+              <input type="search" id="conv-search" class="form-control" placeholder="Search chats..." style="min-height:36px; font-size:0.86rem;" />
+            </div>
+            <div id="conv-list" class="ai-conv-list"></div>
+          </aside>
+
+          <section class="ai-main-pane" aria-label="AI conversation">
+            <div class="ai-main-pane__bar">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <button type="button" id="toggle-sidebar-btn" class="btn btn-sm btn-ghost" aria-label="Toggle conversation history">History</button>
+                <div style="min-width:0;">
+                  <h1 class="ai-chat-heading" id="active-conv-title">Birdie</h1>
+                  <p class="form-hint" id="ai-auth-status-hint">Checking session...</p>
+                </div>
+              </div>
+              <div id="active-conv-actions" style="display:flex; gap:8px;"></div>
+            </div>
+
+            <div class="ai-thread" id="ai-thread" aria-live="polite"></div>
+
+            <form class="ai-page-composer" id="ai-page-form">
+              <div class="ai-suggestions" id="ai-page-suggestions" hidden></div>
+              <div class="ai-attachment-preview" id="ai-page-attachment" style="display:none;"></div>
+              <div class="ai-composer__row">
+                <input type="file" id="ai-page-file" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt" class="sr-only" />
+                <button type="button" id="ai-page-upload-btn" class="btn btn-sm btn-secondary" title="Upload JPG, PNG, WEBP, PDF, or TXT">
+                  Attach File
+                </button>
+                <textarea
+                  id="ai-page-input"
+                  class="ai-composer__input"
+                  rows="2"
+                  placeholder="Ask about Philippine birds, upload a bird photo, or ask about a document..."
+                  aria-label="Message Birdie"
+                ></textarea>
+                <button type="submit" id="ai-page-send" class="btn btn-primary">Send</button>
+                <button type="button" id="ai-page-stop" class="btn btn-danger" style="display:none;">Stop Generating</button>
+              </div>
+              <p class="form-hint">
+                Supported uploads: JPG, JPEG, PNG, WEBP, PDF, TXT (images are optimized automatically before analysis). AI identifications are educational and not 100% certain.
+              </p>
+            </form>
+          </section>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./ai-chat.js"></script>
+  </body>
+</html>

@@ -1,0 +1,214 @@
+/* Bantay Ibon — Organic Science Design System Tokens */
+
+:root,
+[data-theme="light"],
+[data-light="day"] {
+  /* Core Brand & Surfaces (Organic Science Light Theme) */
+  --brand-primary: #053725;
+  --brand-secondary: #005D3B;
+  --brand-accent: #6C8C81;
+
+  --page-background: #F3EFE4;
+  --section-background: #EAE4D3;
+  --card-background: #FFFDF8;
+  --card-border: #C5D0C3;
+  --surface-elevated: #E3EAE1;
+
+  --text-primary: #053725;
+  --text-body: #18231D;
+  --text-muted: #42564B;
+  --text-on-dark: #FAF7F0;
+
+  --button-primary-bg: #053725;
+  --button-primary-text: #FAF7F0;
+  --button-primary-hover: #005D3B;
+  --button-secondary-bg: #005D3B;
+  --button-secondary-text: #FAF7F0;
+  --button-secondary-hover: #044930;
+
+  --border-subtle: #C9D3C7;
+  --border-strong: #8CA293;
+
+  --number-color: #005D3B;
+  --number-background: #DAE6DD;
+
+  --footer-background: #053725;
+  --footer-text: #FAF7F0;
+  --footer-muted: #C2D4C9;
+
+  --dark-section-bg: #053725;
+  --dark-section-text: #FAF7F0;
+  --dark-section-muted: #C2D4C9;
+  --dark-section-border: rgba(250, 247, 240, 0.18);
+  --cta-background: #EAE4D3;
+  --cta-text: #053725;
+
+  /* Complementary Favorite Accent */
+  --fav-active-ink: #B86E14;
+  --fav-active-bg: #FBF0D9;
+  --fav-active-border: #D9A44E;
+
+  /* Semantic Aliases (Backward Compatible Across All Pages) */
+  --bg: var(--page-background);
+  --panel: var(--card-background);
+  --line: var(--border-subtle);
+  --ink: var(--text-primary);
+  --body-ink: var(--text-body);
+  --muted: var(--text-muted);
+  --sage: var(--button-primary-bg);
+  --sage-hover: var(--button-primary-hover);
+  --sage-ink: var(--button-primary-text);
+  --sage-tint: var(--number-background);
+  --chip: var(--surface-elevated);
+  --hairline: rgba(5, 55, 37, 0.12);
+  --shadow-rgb: 5, 55, 37;
+
+  /* Conservation & Feedback Accents (paired with explicit text labels) */
+  --status-cr-ink: #8b261d;
+  --status-cr-bg: #f8ebe8;
+  --status-en-ink: #92400e;
+  --status-en-bg: #f9efe1;
+  --status-vu-ink: #7c580b;
+  --status-vu-bg: #f7f2dc;
+  --status-nt-ink: #005d3b;
+  --status-nt-bg: #dce8e0;
+  --status-lc-ink: #053725;
+  --status-lc-bg: #dce8e0;
+  --danger-ink: #8b261d;
+  --danger-bg: #f8ebe8;
+  --success-ink: #005d3b;
+  --success-bg: #dce8e0;
+
+  --scrim: rgba(5, 55, 37, 0.52);
+  --shadow-sm: 0 2px 10px rgba(var(--shadow-rgb), 0.06);
+  --shadow-md: 0 12px 32px rgba(var(--shadow-rgb), 0.10);
+  --shadow-lg: 0 24px 56px rgba(var(--shadow-rgb), 0.14);
+
+  /* Glassy Transparent Scrollbar Tokens */
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(5, 55, 37, 0.18);
+  --scrollbar-thumb-hover: rgba(0, 93, 59, 0.32);
+  --scrollbar-thumb-active: rgba(0, 93, 59, 0.44);
+  --scrollbar-thumb-edge: rgba(255, 253, 248, 0.45);
+}
+
+[data-theme="dark"],
+[data-light="dusk"] {
+  /* Core Brand & Surfaces (Organic Science Dark Theme) */
+  --brand-primary: #F9F7E7;
+  --brand-secondary: #78A995;
+  --brand-accent: #6C8C81;
+
+  --page-background: #101D17;
+  --section-background: #182A21;
+  --card-background: #182A21;
+  --card-border: #34463A;
+  --surface-elevated: #1E3329;
+
+  --text-primary: #F9F7E7;
+  --text-body: #E3EAE3;
+  --text-muted: #A9BDB0;
+  --text-on-dark: #F9F7E7;
+
+  --button-primary-bg: #F9F7E7;
+  --button-primary-text: #053725;
+  --button-primary-hover: #E7E4D0;
+  --button-secondary-bg: #005D3B;
+  --button-secondary-text: #F9F7E7;
+  --button-secondary-hover: #07744B;
+
+  --border-subtle: #293B30;
+  --border-strong: #3E5446;
+
+  --number-color: #78A995;
+  --number-background: #1D352B;
+
+  --footer-background: #0B1711;
+  --footer-text: #F9F7E7;
+  --footer-muted: #9DB1A4;
+
+  --dark-section-bg: #182A21;
+  --dark-section-text: #F9F7E7;
+  --dark-section-muted: #A9BDB0;
+  --dark-section-border: rgba(249, 247, 231, 0.14);
+  --cta-background: #182A21;
+  --cta-text: #F9F7E7;
+
+  /* Semantic Aliases */
+  --bg: var(--page-background);
+  --panel: var(--card-background);
+  --line: var(--border-subtle);
+  --ink: var(--text-primary);
+  --body-ink: var(--text-body);
+  --muted: var(--text-muted);
+  --sage: var(--button-primary-bg);
+  --sage-hover: var(--button-primary-hover);
+  --sage-ink: var(--button-primary-text);
+  --sage-tint: var(--number-background);
+  --chip: var(--surface-elevated);
+  --hairline: rgba(249, 247, 231, 0.11);
+  --shadow-rgb: 0, 0, 0;
+
+  --status-cr-ink: #f2a39b;
+  --status-cr-bg: #351d1a;
+  --status-en-ink: #f0be82;
+  --status-en-bg: #332517;
+  --status-vu-ink: #e7d188;
+  --status-vu-bg: #302b18;
+  --status-nt-ink: #8fd1b5;
+  --status-nt-bg: #1d352b;
+  --status-lc-ink: #a9bdb0;
+  --status-lc-bg: #1d352b;
+  --danger-ink: #f2a39b;
+  --danger-bg: #351d1a;
+  --success-ink: #8fd1b5;
+  --success-bg: #1d352b;
+
+  --scrim: rgba(8, 15, 12, 0.76);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.50);
+
+  /* Glassy Transparent Scrollbar Tokens */
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(249, 247, 231, 0.16);
+  --scrollbar-thumb-hover: rgba(120, 169, 149, 0.34);
+  --scrollbar-thumb-active: rgba(120, 169, 149, 0.48);
+  --scrollbar-thumb-edge: rgba(249, 247, 231, 0.14);
+}
+
+:root {
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+  --ease-atlas: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+  --dur-slow: 560ms;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --container-max: 1320px;
+  --header-h: 78px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

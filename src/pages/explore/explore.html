@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Explore Birds — Bantay Ibon</title>
+    <meta name="description" content="Search and filter published Philippine endangered bird species by conservation status and keywords." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./explore.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main">
+        <div class="container">
+          <div class="page-header">
+            <h1>Explore Philippine Birds</h1>
+            <p class="page-header__lead">
+              Search by common name, scientific name, or habitat keywords, and filter by IUCN conservation status.
+            </p>
+          </div>
+
+          <section class="explore-controls" aria-label="Search and filter species">
+            <div class="explore-controls__top">
+              <div class="form-group explore-search">
+                <label for="species-search" class="form-label">Search species</label>
+                <input
+                  type="search"
+                  id="species-search"
+                  class="form-control"
+                  placeholder="Search by common name, scientific name, or habitat"
+                />
+              </div>
+
+              <div class="form-group explore-sort">
+                <label for="species-sort" class="form-label">Sort by</label>
+                <select id="species-sort" class="form-control">
+                  <option value="name-asc">Alphabetical (A–Z)</option>
+                  <option value="name-desc">Alphabetical (Z–A)</option>
+                  <option value="status">Conservation Status</option>
+                  <option value="recent">Recently Added</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="explore-controls__bottom">
+              <div class="filter-bar" role="group" aria-label="Filter by conservation status">
+                <button type="button" class="filter-btn is-active" data-status-filter="all" aria-pressed="true">All Statuses</button>
+                <button type="button" class="filter-btn" data-status-filter="Critically Endangered" aria-pressed="false">Critically Endangered</button>
+                <button type="button" class="filter-btn" data-status-filter="Endangered" aria-pressed="false">Endangered</button>
+                <button type="button" class="filter-btn" data-status-filter="Vulnerable" aria-pressed="false">Vulnerable</button>
+                <button type="button" class="filter-btn" data-status-filter="Near Threatened" aria-pressed="false">Near Threatened</button>
+              </div>
+
+              <div class="explore-meta">
+                <span id="explore-count" class="tabular-nums">Loading species...</span>
+                <button type="button" id="clear-filters-btn" class="btn btn-sm btn-ghost">Clear Filters</button>
+              </div>
+            </div>
+          </section>
+
+          <section aria-live="polite" style="padding-bottom:48px;">
+            <div id="explore-grid" class="skeleton-grid">
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+            </div>
+            <div id="explore-pagination" class="pagination"></div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./explore.js"></script>
+  </body>
+</html>

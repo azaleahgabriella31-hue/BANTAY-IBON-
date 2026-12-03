@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Help Center — Bantay Ibon</title>
+    <meta name="description" content="FAQs, usage guides, terms and conditions, and privacy policy for Bantay Ibon." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./help-center.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main">
+        <div class="container" style="padding-bottom:56px;">
+          <div class="page-header">
+            <h1>Help Center</h1>
+            <p class="page-header__lead">
+              Browse frequently asked questions, platform usage guides, Terms &amp; Conditions, and Privacy information.
+            </p>
+          </div>
+
+          <div class="help-toolbar">
+            <div class="filter-bar" role="tablist" aria-label="Help Center sections">
+              <button type="button" class="filter-btn is-active" data-help-tab="all" role="tab" aria-selected="true">All Articles</button>
+              <button type="button" class="filter-btn" data-help-tab="faq" role="tab" aria-selected="false">FAQ</button>
+              <button type="button" class="filter-btn" data-help-tab="guide" role="tab" aria-selected="false">Usage Guides</button>
+              <button type="button" class="filter-btn" data-help-tab="terms" role="tab" aria-selected="false">Terms &amp; Conditions</button>
+              <button type="button" class="filter-btn" data-help-tab="privacy" role="tab" aria-selected="false">Privacy</button>
+            </div>
+
+            <div class="form-group" style="min-width:260px;">
+              <label for="help-search" class="sr-only">Search Help Center</label>
+              <input type="search" id="help-search" class="form-control" placeholder="Search help articles..." />
+            </div>
+          </div>
+
+          <div id="help-articles-list" class="help-stack">
+            <div class="skeleton-card" style="height:200px;"></div>
+          </div>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./help-center.js"></script>
+  </body>
+</html>

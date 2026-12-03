@@ -1,0 +1,6 @@
+{
+  "name": "Bantay Ibon — Philippine Endangered Bird Guide",
+  "description": "An online Philippine endangered bird guide featuring Supabase biodiversity records, interactive quizzes, a private Bird Journal, and a Gemini-powered avian assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

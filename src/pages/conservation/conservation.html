@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Conservation — Bantay Ibon</title>
+    <meta name="description" content="Educational Philippine wildlife conservation resources, habitat protection, and responsible observation." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./conservation.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main">
+        <div class="container" style="padding-bottom:56px;">
+          <div class="page-header">
+            <h1>Conservation &amp; Habitat Protection</h1>
+            <p class="page-header__lead">
+              Learn how Philippine forests, wetlands, and threatened bird habitats are safeguarded, and what responsible steps communities can take.
+            </p>
+          </div>
+
+          <div class="atlas-panel conservation-guidance" style="margin-bottom:24px;">
+            <div>
+              <strong>Encountered injured, captured, or illegally traded wildlife?</strong>
+              <p style="color:var(--muted); font-size:0.92rem; margin-top:4px;">
+                Do not attempt to handle or keep endangered birds yourself. Contact authorized Philippine wildlife rescue authorities immediately.
+              </p>
+            </div>
+            <a href="/src/pages/emergency-contacts/emergency-contacts.html" class="btn btn-primary btn-sm">View Emergency Contacts</a>
+          </div>
+
+          <div id="conservation-categories" class="filter-bar" style="margin-bottom:24px;"></div>
+
+          <div id="conservation-grid" class="cards-grid-2">
+            <div class="skeleton-card" style="height:240px;"></div>
+            <div class="skeleton-card" style="height:240px;"></div>
+          </div>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./conservation.js"></script>
+  </body>
+</html>

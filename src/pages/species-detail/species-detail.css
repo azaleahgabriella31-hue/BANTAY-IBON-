@@ -1,0 +1,68 @@
+/* Species Detail Page */
+
+.species-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 36px;
+}
+
+.species-hero__media {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-sm);
+  aspect-ratio: 4 / 3;
+}
+
+.species-hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.species-hero__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.species-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.species-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.species-fact-card {
+  background: var(--card-background);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.species-fact-card h2 {
+  font-size: 1.24rem;
+  margin-bottom: 10px;
+}
+
+.species-fact-card p {
+  color: var(--muted);
+  line-height: 1.68;
+}
+
+@media (max-width: 900px) {
+  .species-hero,
+  .species-facts-grid {
+    grid-template-columns: 1fr;
+  }
+}

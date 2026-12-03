@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register — Bantay Ibon</title>
+    <meta name="description" content="Create a Bantay Ibon account to save favorite birds, track quiz mastery, and keep a private Bird Journal." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./register.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main auth-main">
+        <div class="container auth-container">
+          <section class="atlas-panel auth-card">
+            <p class="eyebrow">Join Bantay Ibon</p>
+            <h1 style="margin-top:6px;">Create an Account</h1>
+            <p style="margin-top:8px; color:var(--muted);">
+              Track your Philippine bird learning progress, save favorite species, and maintain a private Bird Journal.
+            </p>
+
+            <form id="register-form" class="auth-form" novalidate>
+              <div class="form-group">
+                <label for="reg-name" class="form-label">Full Name</label>
+                <input type="text" id="reg-name" class="form-control" autocomplete="name" required />
+              </div>
+
+              <div class="form-group">
+                <label for="reg-email" class="form-label">Email Address</label>
+                <input type="email" id="reg-email" class="form-control" autocomplete="email" required />
+              </div>
+
+              <div class="form-group">
+                <label for="reg-password" class="form-label">Password</label>
+                <input type="password" id="reg-password" class="form-control" autocomplete="new-password" minlength="6" required />
+                <span class="form-hint">Minimum 6 characters.</span>
+              </div>
+
+              <div class="form-group">
+                <label for="reg-confirm" class="form-label">Confirm Password</label>
+                <input type="password" id="reg-confirm" class="form-control" autocomplete="new-password" required />
+              </div>
+
+              <div id="register-feedback" aria-live="polite"></div>
+
+              <button type="submit" id="register-submit-btn" class="btn btn-primary" style="width:100%;">Create Account</button>
+            </form>
+
+            <div class="auth-links">
+              <span style="color:var(--muted);">Already registered?</span>
+              <a href="/src/pages/login/login.html">Sign In</a>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./register.js"></script>
+  </body>
+</html>

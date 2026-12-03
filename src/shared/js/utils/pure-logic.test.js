@@ -1,0 +1,526 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  normalizeSupabaseUrl,
+  normalizeConservationStatus,
+  selectBirdOfTheDay,
+  filterAndSortSpecies,
+  paginateItems,
+  validateUploadFile,
+  parseSseChunk,
+  renderSafeMarkdown,
+  computeLearningStats,
+  computeRegistrationAnalytics,
+  formatGeminiApiError,
+  resolveBirdImagePublicUrl,
+  matchSpeciesForQuery,
+  buildBirdieCompanionMeta,
+  shouldShowStarterSuggestions,
+  shouldShowSplashGate,
+  computeEagleSplashPose,
+  isUuidString,
+  formatFileSizeLabel,
+  resolveQuizAttemptAnswers,
+  validateExternalHttpUrl,
+  computeTargetImageDimensions,
+  reconcileBirdIdentificationResult,
+  formatBirdIdentificationMarkdown,
+  buildQuizSummaryData,
+  deriveConversationTopicTitle,
+} from './pure-logic.js';
+import { normalizeTheme } from '../services/theme-service.js';
+
+test('normalizeSupabaseUrl handles project ref and full URL', () => {
+  assert.equal(normalizeSupabaseUrl('pmasmzpntzjaxyjpqjke'), 'https://pmasmzpntzjaxyjpqjke.supabase.co');
+  assert.equal(normalizeSupabaseUrl('https://pmasmzpntzjaxyjpqjke.supabase.co/'), 'https://pmasmzpntzjaxyjpqjke.supabase.co');
+  assert.equal(normalizeSupabaseUrl(''), '');
+});
+
+test('selectBirdOfTheDay deterministically selects published species by date', () => {
+  const species = [
+    { id: '1', common_name: 'Philippine Eagle', is_published: true },
+    { id: '2', common_name: 'Draft Species', is_published: false },
+    { id: '3', common_name: 'Tamaraw Hornbill', is_published: true },
+  ];
+  const d1 = new Date('2026-11-28T03:00:00Z');
+  const d2 = new Date('2026-11-28T11:00:00Z');
+  const pick1 = selectBirdOfTheDay(species, d1);
+  const pick2 = selectBirdOfTheDay(species, d2);
+  assert.ok(pick1);
+  assert.equal(pick1.id, pick2.id);
+  assert.notEqual(pick1.id, '2');
+  assert.equal(selectBirdOfTheDay([], d1), null);
+});
+
+test('filterAndSortSpecies searches, filters by status, and sorts properly', () => {
+  const list = [
+    { id: 'a', common_name: 'Zebra Dove', scientific_name: 'Geopelia striata', conservation_status: 'Least Concern', created_at: '2026-01-01' },
+    { id: 'b', common_name: 'Philippine Eagle', scientific_name: 'Pithecophaga jefferyi', conservation_status: 'Critically Endangered', created_at: '2026-03-01' },
+    { id: 'c', common_name: 'Cebu Flowerpecker', scientific_name: 'Dicaeum quadricolor', conservation_status: 'Critically Endangered', created_at: '2026-02-01' },
+  ];
+  const cr = filterAndSortSpecies(list, { status: 'Critically Endangered', sort: 'name-asc' });
+  assert.deepEqual(cr.map((x) => x.id), ['c', 'b']);
+
+  const search = filterAndSortSpecies(list, { query: 'pithecophaga' });
+  assert.equal(search.length, 1);
+  assert.equal(search[0].id, 'b');
+
+  const byStatus = filterAndSortSpecies(list, { sort: 'status' });
+  assert.equal(byStatus[2].id, 'a');
+});
+
+test('paginateItems clamps page boundaries cleanly', () => {
+  const items = Array.from({ length: 25 }, (_, i) => i + 1);
+  const p2 = paginateItems(items, 2, 10);
+  assert.equal(p2.page, 2);
+  assert.equal(p2.totalPages, 3);
+  assert.deepEqual(p2.items, [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  assert.equal(p2.hasPrev, true);
+  assert.equal(p2.hasNext, true);
+});
+
+test('validateUploadFile validates supported formats and size limits', () => {
+  assert.equal(validateUploadFile({ name: 'eagle.jpg', type: 'image/jpeg', size: 1024 }).valid, true);
+  assert.equal(validateUploadFile({ name: 'notes.pdf', type: 'application/pdf', size: 1024 }).valid, true);
+  assert.equal(validateUploadFile({ name: 'script.exe', type: 'application/x-msdownload', size: 1024 }).valid, false);
+  assert.equal(validateUploadFile({ name: 'huge.png', type: 'image/png', size: 10 * 1024 * 1024 }).valid, false);
+  assert.equal(validateUploadFile({ name: 'notes.pdf', type: 'application/pdf', size: 1024 }, { allowDocuments: false }).valid, false);
+});
+
+test('parseSseChunk handles split frames and multiple events in one read', () => {
+  const part1 = 'event: token\ndata: {"text":"Hello "}\n\nevent: tok';
+  const r1 = parseSseChunk('', part1);
+  assert.equal(r1.events.length, 1);
+  assert.equal(r1.events[0].event, 'token');
+  assert.equal(r1.events[0].data.text, 'Hello ');
+
+  const part2 = 'en\ndata: {"text":"Eagle"}\n\nevent: done\ndata: {"conversationId":"c1"}\n\n';
+  const r2 = parseSseChunk(r1.remainder, part2);
+  assert.equal(r2.events.length, 2);
+  assert.equal(r2.events[0].data.text, 'Eagle');
+  assert.equal(r2.events[1].event, 'done');
+  assert.equal(r2.remainder, '');
+});
+
+test('renderSafeMarkdown strips unsafe HTML and blocks javascript URLs', () => {
+  const html = renderSafeMarkdown(
+    'See *Pithecophaga jefferyi* and [bad](javascript:alert(1)) or [profile](/src/pages/species-detail/species-detail.html?id=1)\n\n<script>alert(1)</script>'
+  );
+  assert.ok(html.includes('<em>Pithecophaga jefferyi</em>'));
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('javascript:'));
+  assert.ok(html.includes('href="/src/pages/species-detail/species-detail.html?id=1"'));
+});
+
+test('computeLearningStats and computeRegistrationAnalytics aggregate real arrays', () => {
+  const stats = computeLearningStats([
+    { difficulty: 'easy', total_questions: 5, correct_answers: 4, created_at: '2026-11-20T00:00:00Z' },
+    { difficulty: 'hard', total_questions: 5, correct_answers: 5, created_at: '2026-11-25T00:00:00Z' },
+  ], 3);
+  assert.equal(stats.totalAttempts, 2);
+  assert.equal(stats.averageScore, 90);
+  assert.equal(stats.highestScore, 100);
+  assert.equal(stats.favoritesCount, 3);
+
+  const reg = computeRegistrationAnalytics(
+    [
+      { id: '1', role: 'user', created_at: '2026-11-28T01:00:00Z' },
+      { id: '2', role: 'user', created_at: '2026-11-27T12:00:00Z' },
+      { id: '3', role: 'admin', created_at: '2026-11-01T12:00:00Z' },
+    ],
+    { rangeFilter: 'today', now: new Date('2026-11-28T10:00:00Z') }
+  );
+  assert.equal(reg.totalUsers, 3);
+  assert.equal(reg.regularUsersCount, 2);
+  assert.equal(reg.todayCount, 1);
+  assert.equal(reg.filteredCount, 1);
+});
+
+test('normalizeTheme maps legacy day/dusk and light/dark values cleanly', () => {
+  assert.equal(normalizeTheme('day'), 'light');
+  assert.equal(normalizeTheme('light'), 'light');
+  assert.equal(normalizeTheme('dusk'), 'dark');
+  assert.equal(normalizeTheme('dark'), 'dark');
+  assert.equal(normalizeTheme('unknown'), 'light');
+  assert.equal(normalizeTheme(null), 'light');
+});
+
+test('formatGeminiApiError classifies auth, quota, invalid payload, and transient errors', () => {
+  const invalidArg = formatGeminiApiError({ status: 400, message: 'INVALID_ARGUMENT: Unknown name' });
+  assert.equal(invalidArg.retryable, false);
+  assert.ok(invalidArg.message.includes('invalid request'));
+
+  const quota = formatGeminiApiError({ status: 429, message: 'RESOURCE_EXHAUSTED' });
+  assert.equal(quota.retryable, true);
+  assert.ok(quota.message.toLowerCase().includes('rate-limited'));
+
+  const auth = formatGeminiApiError({ status: 403, message: 'PERMISSION_DENIED' });
+  assert.equal(auth.retryable, false);
+  assert.ok(auth.message.includes('Settings > Secrets'));
+
+  const unavailable = formatGeminiApiError({ status: 503, message: 'Service unavailable' });
+  assert.equal(unavailable.retryable, true);
+});
+
+test('matchSpeciesForQuery and buildBirdieCompanionMeta generate visual cards, actions, and 2-3 follow-ups', () => {
+  const catalog = [
+    {
+      id: 'sp-eagle',
+      common_name: 'Philippine Eagle',
+      scientific_name: 'Pithecophaga jefferyi',
+      conservation_status: 'Critically Endangered',
+      habitat: 'Dipterocarp rainforest',
+      image_path: 'eagle.jpg',
+    },
+    {
+      id: 'sp-dove',
+      common_name: 'Luzon Bleeding-heart',
+      scientific_name: 'Gallicolumba luzonica',
+      conservation_status: 'Near Threatened',
+      habitat: 'Forest floor',
+      image_path: 'https://example.com/dove.jpg',
+    },
+  ];
+
+  assert.equal(
+    resolveBirdImagePublicUrl('eagle.jpg', 'odaddguibuviddwgwdqy'),
+    'https://odaddguibuviddwgwdqy.supabase.co/storage/v1/object/public/bird-images/eagle.jpg'
+  );
+  assert.equal(resolveBirdImagePublicUrl('https://example.com/dove.jpg', 'odaddguibuviddwgwdqy'), 'https://example.com/dove.jpg');
+
+  const direct = matchSpeciesForQuery(catalog, 'What makes the Philippine Eagle unique?');
+  assert.equal(direct.length, 1);
+  assert.equal(direct[0].id, 'sp-eagle');
+
+  const continuous = matchSpeciesForQuery(catalog, 'Where does it nest?', 'Earlier we discussed Philippine Eagle.');
+  assert.equal(continuous[0].id, 'sp-eagle');
+
+  const meta = buildBirdieCompanionMeta({
+    queryText: 'What makes the Philippine Eagle unique?',
+    responseText: 'It lives in rainforest canopies.',
+    matchedSpecies: direct,
+    supabaseUrl: 'odaddguibuviddwgwdqy',
+  });
+  assert.equal(meta.speciesCards.length, 1);
+  assert.ok(meta.speciesCards[0].imageUrl.includes('/bird-images/eagle.jpg'));
+  assert.ok(meta.followUps.length >= 2 && meta.followUps.length <= 3);
+  assert.ok(meta.actions.some((a) => a.label.includes('Philippine Eagle')));
+  assert.ok(meta.actions.some((a) => a.label === 'Explore Birds'));
+});
+
+test('shouldShowStarterSuggestions mirrors chat page and widget suggestion rules', () => {
+  assert.equal(
+    shouldShowStarterSuggestions({ isConversationOpen: false, hasFocusedInput: true, hasPlacedQuestion: false, inputValue: '' }),
+    false
+  );
+  assert.equal(
+    shouldShowStarterSuggestions({ isConversationOpen: true, hasFocusedInput: false, hasPlacedQuestion: false, inputValue: '' }),
+    false
+  );
+  assert.equal(
+    shouldShowStarterSuggestions({ isConversationOpen: true, hasFocusedInput: true, hasPlacedQuestion: false, inputValue: '' }),
+    true
+  );
+  assert.equal(
+    shouldShowStarterSuggestions({ isConversationOpen: true, hasFocusedInput: true, hasPlacedQuestion: false, inputValue: '   ' }),
+    true
+  );
+  assert.equal(
+    shouldShowStarterSuggestions({ isConversationOpen: true, hasFocusedInput: true, hasPlacedQuestion: false, inputValue: 'Eagle' }),
+    false
+  );
+  assert.equal(
+    shouldShowStarterSuggestions({ isConversationOpen: true, hasFocusedInput: true, hasPlacedQuestion: true, inputValue: '' }),
+    false
+  );
+});
+
+test('shouldShowSplashGate shows only on initial non-auth entry without reduced motion', () => {
+  assert.equal(shouldShowSplashGate({ pageKey: 'home' }), true);
+  assert.equal(shouldShowSplashGate({ pageKey: 'home', hasSeenInSession: true }), false);
+  assert.equal(shouldShowSplashGate({ pageKey: 'home', prefersReducedMotion: true }), false);
+  assert.equal(shouldShowSplashGate({ pageKey: 'home', search: '?skipSplash=1' }), false);
+  assert.equal(shouldShowSplashGate({ pageKey: 'home', search: '?next=/profile' }), false);
+  assert.equal(shouldShowSplashGate({ pageKey: 'login' }), false);
+  assert.equal(shouldShowSplashGate({ pageKey: 'admin-dashboard' }), false);
+});
+
+test('computeEagleSplashPose transitions from soaring flight to upright letter I perch', () => {
+  const start = computeEagleSplashPose(0);
+  assert.ok(start.xVw < -20);
+  assert.ok(start.yVh < -15);
+  assert.equal(start.wingFold, 0);
+  assert.equal(start.iGlow, 0);
+
+  const midFlight = computeEagleSplashPose(0.3);
+  assert.ok(midFlight.xVw > start.xVw);
+  assert.equal(midFlight.wingFold, 0);
+
+  const landed = computeEagleSplashPose(1);
+  assert.equal(landed.xVw, 0);
+  assert.equal(landed.yVh, 0);
+  assert.equal(landed.scale, 1);
+  assert.equal(landed.bodyTiltDeg, 0);
+  assert.equal(landed.wingFold, 1);
+  assert.equal(landed.crestPerk, 1);
+  assert.equal(landed.iGlow, 1);
+});
+
+test('isUuidString, formatFileSizeLabel, and resolveQuizAttemptAnswers resolve option texts and species names without exposing UUIDs', () => {
+  assert.equal(isUuidString('c0000000-0000-0000-0000-000000000003'), true);
+  assert.equal(isUuidString('Rufous Hornbill'), false);
+  assert.equal(formatFileSizeLabel(512), '512 B');
+  assert.equal(formatFileSizeLabel(2048), '2 KB');
+  assert.equal(formatFileSizeLabel(2 * 1024 * 1024), '2.0 MB');
+
+  const resolved = resolveQuizAttemptAnswers({
+    answers: [
+      {
+        id: 'ans-1',
+        question_id: 'b0000000-0000-0000-0000-000000000001',
+        selected_option_id: 'c0000000-0000-0000-0000-000000000003',
+        is_correct: false,
+      },
+      {
+        id: 'ans-2',
+        question_id: 'b0000000-0000-0000-0000-000000000002',
+        selected_option_id: 'a0000000-0000-0000-0000-000000000001',
+        correct_option_id: 'c0000000-0000-0000-0000-000000000099',
+        is_correct: false,
+      },
+      {
+        id: 'ans-3',
+        question_id: 'b0000000-0000-0000-0000-000000000003',
+        selected_option_id: '99999999-9999-9999-9999-999999999999',
+        is_correct: true,
+      },
+    ],
+    questions: [
+      {
+        id: 'b0000000-0000-0000-0000-000000000001',
+        question_text: 'What is the official National Bird of the Philippines?',
+        explanation: 'Proclamation No. 615 declared the Philippine Eagle.',
+      },
+      {
+        id: 'b0000000-0000-0000-0000-000000000002',
+        question_text: 'Which species is featured?',
+        species_id: 'a0000000-0000-0000-0000-000000000005',
+      },
+      {
+        id: 'b0000000-0000-0000-0000-000000000003',
+        question_text: 'Fallback test question?',
+      },
+    ],
+    options: [
+      {
+        id: 'c0000000-0000-0000-0000-000000000001',
+        question_id: 'b0000000-0000-0000-0000-000000000001',
+        option_text: 'Philippine Eagle (Pithecophaga jefferyi)',
+      },
+      {
+        id: 'c0000000-0000-0000-0000-000000000003',
+        question_id: 'b0000000-0000-0000-0000-000000000001',
+        option_text: 'Rufous Hornbill (Kalaw)',
+      },
+      {
+        id: 'c0000000-0000-0000-0000-000000000099',
+        question_id: 'b0000000-0000-0000-0000-000000000002',
+        option_text: 'a0000000-0000-0000-0000-000000000005',
+      },
+    ],
+    answerKeys: [
+      {
+        question_id: 'b0000000-0000-0000-0000-000000000001',
+        correct_option_id: 'c0000000-0000-0000-0000-000000000001',
+      },
+    ],
+    speciesList: [
+      {
+        id: 'a0000000-0000-0000-0000-000000000001',
+        common_name: 'Philippine Eagle',
+        scientific_name: 'Pithecophaga jefferyi',
+      },
+      {
+        id: 'a0000000-0000-0000-0000-000000000005',
+        common_name: 'Luzon Bleeding-heart',
+        scientific_name: 'Gallicolumba luzonica',
+      },
+    ],
+  });
+
+  assert.equal(resolved[0].question_text, 'What is the official National Bird of the Philippines?');
+  assert.equal(resolved[0].selected_option_text, 'Rufous Hornbill (Kalaw)');
+  assert.equal(resolved[0].correct_option_text, 'Philippine Eagle (Pithecophaga jefferyi)');
+  assert.equal(resolved[0].explanation, 'Proclamation No. 615 declared the Philippine Eagle.');
+
+  assert.equal(resolved[1].selected_option_text, 'Philippine Eagle (Pithecophaga jefferyi)');
+  assert.equal(resolved[1].correct_option_text, 'Luzon Bleeding-heart (Gallicolumba luzonica)');
+  assert.equal(resolved[1].species_name, 'Luzon Bleeding-heart (Gallicolumba luzonica)');
+
+  assert.equal(isUuidString(resolved[2].selected_option_text), false);
+  assert.equal(resolved[2].selected_option_text, 'Recorded answer unavailable');
+});
+
+test('validateExternalHttpUrl enforces valid http/https URLs and allows empty inputs', () => {
+  assert.deepEqual(validateExternalHttpUrl(''), { valid: true, url: null, error: null });
+  assert.deepEqual(validateExternalHttpUrl('   '), { valid: true, url: null, error: null });
+  const ok = validateExternalHttpUrl('https://www.birdlife.org/philippines');
+  assert.equal(ok.valid, true);
+  assert.equal(ok.url, 'https://www.birdlife.org/philippines');
+
+  assert.equal(validateExternalHttpUrl('javascript:alert(1)').valid, false);
+  assert.equal(validateExternalHttpUrl('not-a-url').valid, false);
+  assert.equal(validateExternalHttpUrl('https://localhost').valid, false);
+});
+
+test('computeTargetImageDimensions scales oversized images proportionally and skips compact ones', () => {
+  assert.deepEqual(computeTargetImageDimensions(800, 600, 1280), {
+    width: 800,
+    height: 600,
+    resized: false,
+  });
+  assert.deepEqual(computeTargetImageDimensions(4000, 2000, 1280), {
+    width: 1280,
+    height: 640,
+    resized: true,
+  });
+});
+
+test('reconcileBirdIdentificationResult anchors database matches, caps confidence below 100, and handles non-bird images', () => {
+  const catalog = [
+    {
+      id: 'a0000000-0000-0000-0000-000000000006',
+      common_name: 'Rufous Hornbill',
+      scientific_name: 'Buceros hydrocorax',
+      conservation_status: 'Vulnerable',
+      image_path: 'hornbill.jpg',
+    },
+  ];
+
+  const dbMatched = reconcileBirdIdentificationResult(
+    {
+      containsBird: true,
+      imageQuality: 'clear',
+      matchedDatabaseSpeciesId: 'a0000000-0000-0000-0000-000000000006',
+      commonName: 'Rufous Hornbill',
+      scientificName: 'Buceros hydrocorax',
+      confidencePercent: 100,
+      confidenceLevel: 'high',
+      observedTraits: ['Large red bill and flat casque', 'Creamy white tail'],
+      explanation: 'Distinctive red bill with flat casque and rufous-brown head.',
+      similarSpecies: [
+        { commonName: 'Writhed Hornbill', scientificName: 'Rhabdotorrhinus leucocephalus', distinction: 'Has a wrinkled red-and-yellow bill and dark tail band' },
+      ],
+    },
+    catalog,
+    'https://example.supabase.co'
+  );
+  assert.equal(dbMatched.databaseVerification, 'verified_database_match');
+  assert.equal(dbMatched.confidencePercent, 95);
+  assert.equal(dbMatched.conservationStatus, 'Vulnerable');
+  assert.ok(dbMatched.detailUrl.includes('a0000000-0000-0000-0000-000000000006'));
+  assert.ok(formatBirdIdentificationMarkdown(dbMatched).includes('Verified against the Bantay Ibon species database'));
+
+  const generalOnly = reconcileBirdIdentificationResult(
+    {
+      containsBird: true,
+      imageQuality: 'blurry_or_distant',
+      commonName: 'Eurasian Tree Sparrow',
+      scientificName: 'Passer montanus',
+      confidencePercent: 88,
+      observedTraits: ['Black cheek spot', 'Chestnut crown'],
+      explanation: 'Common urban sparrow in the Philippines not listed in local threatened database.',
+    },
+    catalog
+  );
+  assert.equal(generalOnly.databaseVerification, 'ai_general_knowledge_only');
+  assert.equal(generalOnly.detailUrl, null);
+  assert.equal(generalOnly.confidencePercent, 75);
+  assert.ok(formatBirdIdentificationMarkdown(generalOnly).includes('not found in the local Bantay Ibon species database'));
+
+  const nonBird = reconcileBirdIdentificationResult(
+    {
+      containsBird: false,
+      explanation: 'This photo shows a potted fern with no bird present.',
+      confidencePercent: 90,
+    },
+    catalog
+  );
+  assert.equal(nonBird.containsBird, false);
+  assert.equal(nonBird.confidencePercent, 0);
+  assert.equal(nonBird.speciesId, null);
+});
+
+test('buildQuizSummaryData computes real scores, level labels, and dates without rank subtitle', () => {
+  const high = buildQuizSummaryData(
+    {
+      difficulty: 'medium',
+      total_questions: 20,
+      correct_answers: 20,
+      percentage: 100,
+      created_at: '2026-03-12T10:30:00.000Z',
+    },
+    []
+  );
+  assert.equal(high.percentage, 100);
+  assert.equal(high.correctAnswers, 20);
+  assert.equal(high.incorrectAnswers, 0);
+  assert.equal(high.totalQuestions, 20);
+  assert.equal(high.formattedLevel, 'Medium Level');
+  assert.equal(high.retryHref, '/src/pages/quiz-session/quiz-session.html?difficulty=medium');
+  assert.equal(high.completedDateLabel, '03/12/2026');
+  assert.equal(high.rankTitle, 'Master Ornithologist');
+  assert.equal(high.rankProgress, 100);
+  assert.ok(high.feedback.includes('Hard Level'));
+
+  const partial = buildQuizSummaryData(
+    {
+      difficulty: 'easy',
+      total_questions: 10,
+      score: 7,
+      completed_at: '2026-11-05T08:00:00.000Z',
+    },
+    []
+  );
+  assert.equal(partial.percentage, 70);
+  assert.equal(partial.correctAnswers, 7);
+  assert.equal(partial.incorrectAnswers, 3);
+  assert.equal(partial.formattedLevel, 'Easy Level');
+  assert.equal(partial.completedDateLabel, '11/05/2026');
+});
+
+test('deriveConversationTopicTitle generates concise titles based on overall context', () => {
+  // Test case 1: User asks vague question, but assistant mentions Philippine Eagle and habitat threats
+  const conv1 = [
+    { role: 'user', content: 'hello can you help me' },
+    { role: 'assistant', content: 'Yes! The Philippine Eagle is critically endangered due to lowland dipterocarp deforestation in Mindanao.' }
+  ];
+  assert.equal(deriveConversationTopicTitle(conv1), 'Philippine Eagle Habitat & Nesting');
+
+  // Test case 2: Discussion about RA 9147 wildlife laws
+  const conv2 = [
+    { role: 'user', content: 'What happens if someone captures an eagle?' },
+    { role: 'assistant', content: 'Under Republic Act 9147, hunting or possessing critically endangered wildlife incurs strict penalties and fines.' }
+  ];
+  assert.equal(deriveConversationTopicTitle(conv2), 'Philippine Eagle Protection & Rescue');
+
+  // Test case 3: Palawan bird sighting and identification
+  const conv3 = [
+    { role: 'user', content: 'I saw a colorful bird in Puerto Princesa' },
+    { role: 'assistant', content: 'In Palawan, you might have spotted the Palawan Peacock-Pheasant or a Blue Paradise Flycatcher. Notice its plumage and tail feathers.' }
+  ];
+  assert.equal(deriveConversationTopicTitle(conv3), 'Palawan Peacock-Pheasant Identification');
+
+  // Test case 4: Migratory birds in Candaba
+  const conv4 = [
+    { role: 'user', content: 'Where do migratory shorebirds stop over in Central Luzon?' },
+    { role: 'assistant', content: 'Candaba Swamps in Pampanga is a crucial staging ground along the East Asian-Australasian Flyway.' }
+  ];
+  assert.equal(deriveConversationTopicTitle(conv4), 'Candaba Migratory Waterbirds');
+
+  // Test case 5: Empty or fallback
+  assert.equal(deriveConversationTopicTitle([]), 'Bird Conversation');
+  assert.equal(deriveConversationTopicTitle('', 'Custom Fallback'), 'Custom Fallback');
+});
+
+

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-light="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bird Journal — Bantay Ibon</title>
+    <meta name="description" content="Private field notebook to record personal Philippine bird sightings and ask the Birdie sidebar." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/bantay-ibon-apple-touch.png" />
+    <link rel="stylesheet" href="/src/shared/css/design-tokens.css" />
+    <link rel="stylesheet" href="/src/shared/css/reset.css" />
+    <link rel="stylesheet" href="/src/shared/css/typography.css" />
+    <link rel="stylesheet" href="/src/shared/css/global.css" />
+    <link rel="stylesheet" href="/src/shared/css/components.css" />
+    <link rel="stylesheet" href="/src/shared/css/responsive.css" />
+    <link rel="stylesheet" href="/src/shared/css/ai-chat-widget.css" />
+    <link rel="stylesheet" href="./bird-journal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <header id="site-header"></header>
+
+      <main id="main-content" class="app-main">
+        <div class="container" style="padding-bottom:56px;">
+          <div class="page-header journal-page-head">
+            <div>
+              <h1>My Bird Journal</h1>
+              <p class="page-header__lead">
+                Record personal bird sightings, upload photographs, and explore possible identifications with the AI sidebar.
+              </p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" id="add-observation-btn" class="btn btn-primary">+ Add Observation</button>
+              <button type="button" id="toggle-journal-ai-btn" class="btn btn-secondary">AI Assistant Sidebar</button>
+            </div>
+          </div>
+
+          <div class="journal-layout" id="journal-layout">
+            <section class="journal-main" aria-label="Bird journal entries">
+              <div class="journal-filters">
+                <div class="form-group" style="flex:1; min-width:200px;">
+                  <label for="journal-search" class="sr-only">Search journal entries</label>
+                  <input type="search" id="journal-search" class="form-control" placeholder="Search observations, locations, or notes..." />
+                </div>
+                <div class="form-group" style="min-width:232px;">
+                  <label for="journal-status-filter" class="sr-only">Filter by identification status</label>
+                  <select id="journal-status-filter" class="form-control">
+                    <option value="all">All Identification Statuses</option>
+                    <option value="unidentified">Unidentified</option>
+                    <option value="ai_suggested">AI Suggested</option>
+                    <option value="user_confirmed">Confirmed by You</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="journal-entries-root">
+                <div class="skeleton-card" style="height:260px;"></div>
+              </div>
+            </section>
+
+            <aside class="journal-ai-sidebar" id="journal-ai-sidebar" aria-label="Journal AI assistant sidebar">
+              <div class="ai-widget__header">
+                <div class="ai-widget__title-wrap">
+                  <h2 class="ai-widget__title">Journal AI Sidebar</h2>
+                  <p class="ai-widget__subtitle" id="journal-ai-context-label">Select an observation or ask freely</p>
+                </div>
+                <button type="button" id="close-journal-ai-btn" class="ai-icon-btn" aria-label="Collapse AI sidebar">&times;</button>
+              </div>
+
+              <div class="ai-widget__messages" id="journal-ai-messages" aria-live="polite"></div>
+
+              <div id="journal-ai-save-bar" style="display:none; padding:10px 14px; border-top:1px solid var(--line); background:var(--sage-tint);">
+                <p style="font-size:0.8rem; margin-bottom:6px;">Review before saving: apply latest AI identification note to this observation?</p>
+                <button type="button" id="save-ai-suggestion-btn" class="btn btn-sm btn-primary">Save AI Suggestion to Journal</button>
+              </div>
+
+              <div class="ai-suggestions" id="journal-ai-suggestions"></div>
+
+              <form class="ai-composer" id="journal-ai-form">
+                <div class="ai-attachment-preview journal-attachment-preview" id="journal-ai-attachment" style="display:none;"></div>
+                <div class="ai-composer__row">
+                  <input type="file" id="journal-ai-file" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt" class="sr-only" />
+                  <button
+                    type="button"
+                    id="journal-ai-attach-btn"
+                    class="journal-attach-btn"
+                    title="Attach image or file (JPG, PNG, WEBP, PDF, TXT up to 5 MB)"
+                    aria-label="Attach image or file"
+                  >
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                    </svg>
+                  </button>
+                  <textarea id="journal-ai-input" class="ai-composer__input" rows="2" placeholder="Ask about this sighting or attach a file..."></textarea>
+                  <button type="submit" id="journal-ai-send" class="btn btn-sm btn-primary">Ask</button>
+                  <button type="button" id="journal-ai-stop" class="btn btn-sm btn-danger" style="display:none;">Stop</button>
+                </div>
+                <p class="journal-composer__hint">JPG, PNG, WEBP, PDF, TXT (max 5 MB)</p>
+              </form>
+            </aside>
+          </div>
+        </div>
+      </main>
+
+      <footer id="site-footer"></footer>
+    </div>
+
+    <script type="module" src="./bird-journal.js"></script>
+  </body>
+</html>

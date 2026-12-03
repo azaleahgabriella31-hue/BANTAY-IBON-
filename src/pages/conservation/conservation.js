@@ -1,0 +1,116 @@
+import { initPublicPage } from '../../shared/js/app-init.js';
+import { escapeHtml, validateExternalHttpUrl } from '../../shared/js/utils/pure-logic.js';
+import { fetchConservationResources } from '../../shared/js/services/conservation-service.js';
+import { getBirdImageUrl } from '../../shared/js/services/species-service.js';
+import { renderImageWithFallback, attachImageErrorHandlers } from '../../shared/js/components/image-loader.js';
+
+let resources = [];
+let activeCategory = 'all';
+
+async function initConservationPage() {
+  await initPublicPage({ pageKey: 'conservation' });
+  const { data, error } = await fetchConservationResources();
+  const grid = document.getElementById('conservation-grid');
+  const catBar = document.getElementById('conservation-categories');
+
+  if (error) {
+    grid.className = '';
+    grid.innerHTML = `
+      <div class="empty-state">
+        <h2 class="empty-state__title">Unable to Load Conservation Resources</h2>
+        <p class="empty-state__desc">${escapeHtml(error)}</p>
+      </div>
+    `;
+    return;
+  }
+
+  resources = data || [];
+  if (resources.length === 0) {
+    grid.className = '';
+    grid.innerHTML = `
+      <div class="empty-state">
+        <h2 class="empty-state__title">No Conservation Resources Published Yet</h2>
+        <p class="empty-state__desc">Educational conservation guides stored in Supabase will appear here once published.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const categories = ['all', ...new Set(resources.map((r) => r.category).filter(Boolean))];
+  catBar.innerHTML = categories
+    .map(
+      (cat) => `
+      <button type="button" class="filter-btn ${cat === activeCategory ? 'is-active' : ''}" data-category="${escapeHtml(cat)}">
+        ${cat === 'all' ? 'All Categories' : escapeHtml(cat)}
+      </button>
+    `
+    )
+    .join('');
+
+  catBar.querySelectorAll('[data-category]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCategory = btn.getAttribute('data-category');
+      catBar.querySelectorAll('[data-category]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderCards();
+    });
+  });
+
+  renderCards();
+}
+
+function renderCards() {
+  const grid = document.getElementById('conservation-grid');
+  const items = activeCategory === 'all' ? resources : resources.filter((r) => r.category === activeCategory);
+
+  grid.className = 'cards-grid-2';
+  grid.innerHTML = items
+    .map((item) => {
+      const imgUrl = item.image_path ? getBirdImageUrl(item.image_path) : '';
+      const rawRefUrl = item.external_website_url || item.reference_url || item.external_url || '';
+      const urlCheck = validateExternalHttpUrl(rawRefUrl);
+      const safeRefUrl = urlCheck.valid && urlCheck.url ? urlCheck.url : 'https://bmb.denr.gov.ph';
+      const categoryLabel = item.category || 'Conservation';
+
+      return `
+        <article class="conservation-card">
+          <header class="conservation-card__header">
+            <span class="conservation-card__category">${escapeHtml(categoryLabel)}</span>
+          </header>
+
+          <div class="conservation-card__body">
+            ${
+              imgUrl
+                ? `<div class="conservation-card__media">${renderImageWithFallback({
+                    src: imgUrl,
+                    alt: item.title,
+                    caption: item.title,
+                  })}</div>`
+                : ''
+            }
+            <h2 class="conservation-card__title">${escapeHtml(item.title)}</h2>
+            ${
+              item.summary
+                ? `<div class="conservation-card__callout">${escapeHtml(item.summary)}</div>`
+                : ''
+            }
+            ${
+              item.content
+                ? `<p class="conservation-card__content">${escapeHtml(item.content)}</p>`
+                : ''
+            }
+
+            <div class="conservation-card__actions">
+              <a href="${escapeHtml(safeRefUrl)}" target="_blank" rel="noopener noreferrer" class="conservation-card__btn">
+                <span>Learn More</span>
+                <span aria-hidden="true">&nearr;</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+  attachImageErrorHandlers(grid);
+}
+
+initConservationPage();
