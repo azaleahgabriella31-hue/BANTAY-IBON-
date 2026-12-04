@@ -1,5 +1,5 @@
 import supabase, { formatSupabaseError } from '../supabase.js';
-import { resolveQuizAttemptAnswers, validateUploadFile } from '../utils/pure-logic.js';
+import { validateUploadFile } from '../utils/pure-logic.js';
 
 export async function fetchDashboardOverviewStats() {
   const safeCount = async (table, filterFn = null) => {
@@ -15,7 +15,6 @@ export async function fetchDashboardOverviewStats() {
     totalSpecies,
     totalQuizQuestions,
     totalUsers,
-    totalQuizAttempts,
     totalConservation,
     totalContacts,
     totalLaws,
@@ -25,30 +24,28 @@ export async function fetchDashboardOverviewStats() {
     safeCount('species'),
     safeCount('quiz_questions'),
     safeCount('profiles'),
-    safeCount('quiz_attempts'),
     safeCount('conservation_resources'),
     safeCount('emergency_contacts'),
     safeCount('wildlife_laws'),
     safeCount('help_articles'),
   ]);
 
-  const { data: recentAttempts } = await supabase
-    .from('quiz_attempts')
-    .select('id, difficulty, score_percentage, total_questions, correct_answers, created_at')
+  const { data: recentSpecies } = await supabase
+    .from('species')
+    .select('id, common_name, scientific_name, conservation_status, is_published, created_at')
     .order('created_at', { ascending: false })
-    .limit(6);
+    .limit(5);
 
   return {
     publishedSpecies,
     totalSpecies,
     totalQuizQuestions,
     totalUsers,
-    totalQuizAttempts,
     totalConservation,
     totalContacts,
     totalLaws,
     totalHelp,
-    recentAttempts: recentAttempts || [],
+    recentSpecies: recentSpecies || [],
   };
 }
 
@@ -166,55 +163,6 @@ export async function adminSaveQuizQuestion({ id, questionPayload, optionsList, 
 export async function adminDeleteQuizQuestion(id) {
   const { error } = await supabase.from('quiz_questions').delete().eq('id', id);
   if (error) throw new Error(formatSupabaseError(error, 'Unable to delete quiz question.'));
-}
-
-// --- Quiz Results Management ---
-export async function adminListQuizAttempts() {
-  const { data, error } = await supabase
-    .from('quiz_attempts')
-    .select('*, profiles(id, full_name, email)')
-    .order('created_at', { ascending: false });
-  if (error) {
-    const retry = await supabase.from('quiz_attempts').select('*').order('created_at', { ascending: false });
-    if (retry.error) return { data: [], error: formatSupabaseError(retry.error, 'Unable to load quiz attempts.') };
-    return { data: retry.data || [], error: null };
-  }
-  return { data: data || [], error: null };
-}
-
-export async function adminGetAttemptDetails(attemptId) {
-  const { data: rawAnswers, error } = await supabase
-    .from('quiz_attempt_answers')
-    .select('*, quiz_questions(id, question_text, difficulty, species_id, explanation)')
-    .eq('attempt_id', attemptId)
-    .order('created_at', { ascending: true });
-  if (error) return { data: [], error: formatSupabaseError(error, 'Unable to load attempt details.') };
-
-  const answersList = rawAnswers || [];
-  const questionIds = [...new Set(answersList.map((a) => a.question_id).filter(Boolean))];
-  if (questionIds.length === 0) return { data: [], error: null };
-
-  const [optRes, keyRes, spRes] = await Promise.all([
-    supabase
-      .from('quiz_options')
-      .select('id, question_id, option_text, sort_order')
-      .in('question_id', questionIds),
-    supabase
-      .from('quiz_answer_keys')
-      .select('question_id, correct_option_id')
-      .in('question_id', questionIds),
-    supabase.from('species').select('id, common_name, scientific_name'),
-  ]);
-
-  const resolved = resolveQuizAttemptAnswers({
-    answers: answersList,
-    questions: answersList.map((a) => a.quiz_questions).filter(Boolean),
-    options: optRes.data || [],
-    answerKeys: keyRes.data || [],
-    speciesList: spRes.data || [],
-  });
-
-  return { data: resolved, error: null };
 }
 
 // --- Generic Content CRUD Helpers ---

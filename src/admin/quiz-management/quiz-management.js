@@ -1,5 +1,6 @@
 import { mountAdminShell } from '../admin-shell.js';
 import { escapeHtml } from '../../shared/js/utils/pure-logic.js';
+import { filterAdminQuizQuestions } from '../../shared/js/utils/admin-logic.js';
 import {
   adminListQuizQuestions,
   adminSaveQuizQuestion,
@@ -11,6 +12,7 @@ import { showToast } from '../../shared/js/components/toast.js';
 
 let questions = [];
 let diffFilter = 'all';
+let activeFilter = 'all';
 let searchTerm = '';
 
 mountAdminShell('quiz-management', async (mainEl) => {
@@ -22,25 +24,62 @@ async function loadAndRender(mainEl) {
   const { data, error } = await adminListQuizQuestions();
   questions = data || [];
 
+  const activeCount = questions.filter((q) => q.is_active).length;
+
   mainEl.innerHTML = `
-    <div class="admin-header">
-      <div>
-        <p class="eyebrow">Learning Assessment</p>
+    <header class="admin-header">
+      <div class="admin-header__titles">
         <h1>Quiz Management</h1>
+        <p class="admin-header__subtitle">
+          Author and organize multiple-choice and true/false questions with verified answer keys across Easy, Medium, and Hard tiers.
+        </p>
+        <div class="admin-meta-summary tabular-nums">
+          <span>${questions.length} total questions</span>
+          <span aria-hidden="true">·</span>
+          <span>${activeCount} active</span>
+          <span aria-hidden="true">·</span>
+          <span>${questions.length - activeCount} inactive</span>
+        </div>
       </div>
-      <button type="button" id="add-question-btn" class="btn btn-primary btn-sm">+ Add Question</button>
-    </div>
+      <div class="admin-header__actions">
+        <button type="button" id="add-question-btn" class="btn btn-primary btn-sm">+ Add Question</button>
+      </div>
+    </header>
 
     ${error ? `<div class="form-error" style="margin-bottom:16px;">${escapeHtml(error)}</div>` : ''}
 
     <div class="admin-toolbar">
-      <input type="search" id="quiz-search-input" class="form-control" style="flex:1 1 240px;" placeholder="Search quiz questions..." value="${escapeHtml(searchTerm)}" />
-      <select id="quiz-diff-filter" class="form-control" style="width:auto; min-width:170px;">
+      <div class="admin-toolbar__search">
+        <input
+          type="search"
+          id="quiz-search-input"
+          class="form-control"
+          placeholder="Search quiz questions..."
+          aria-label="Search quiz questions"
+          value="${escapeHtml(searchTerm)}"
+        />
+      </div>
+      <select id="quiz-diff-filter" class="form-control" style="width:auto; min-width:170px;" aria-label="Filter by difficulty">
         <option value="all" ${diffFilter === 'all' ? 'selected' : ''}>All Difficulties</option>
         <option value="easy" ${diffFilter === 'easy' ? 'selected' : ''}>Easy</option>
         <option value="medium" ${diffFilter === 'medium' ? 'selected' : ''}>Medium</option>
         <option value="hard" ${diffFilter === 'hard' ? 'selected' : ''}>Hard</option>
       </select>
+      <div class="filter-bar" role="group" aria-label="Filter by question status">
+        ${[
+          { key: 'all', label: 'All' },
+          { key: 'active', label: 'Active' },
+          { key: 'inactive', label: 'Inactive' },
+        ]
+          .map(
+            (tab) => `
+          <button type="button" class="filter-btn ${activeFilter === tab.key ? 'is-active' : ''}" data-active-filter="${tab.key}">
+            ${tab.label}
+          </button>
+        `
+          )
+          .join('')}
+      </div>
     </div>
 
     <div id="quiz-table-host"></div>
@@ -60,6 +99,14 @@ async function loadAndRender(mainEl) {
     renderTable(mainEl);
   });
 
+  mainEl.querySelectorAll('[data-active-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.getAttribute('data-active-filter') || 'all';
+      mainEl.querySelectorAll('[data-active-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderTable(mainEl);
+    });
+  });
+
   renderTable(mainEl);
 }
 
@@ -67,11 +114,7 @@ function renderTable(mainEl) {
   const host = document.getElementById('quiz-table-host');
   if (!host) return;
 
-  const filtered = questions.filter((q) => {
-    if (diffFilter !== 'all' && String(q.difficulty || '').toLowerCase() !== diffFilter) return false;
-    if (searchTerm && !String(q.question_text || '').toLowerCase().includes(searchTerm)) return false;
-    return true;
-  });
+  const filtered = filterAdminQuizQuestions(questions, { searchTerm, diffFilter, activeFilter });
 
   if (filtered.length === 0) {
     host.innerHTML = `
@@ -100,9 +143,10 @@ function renderTable(mainEl) {
           ${filtered
             .map((q) => {
               const typeLabel = q.question_type === 'true_false' ? 'True / False' : 'Multiple Choice';
+              const shortTitle = String(q.question_text || 'Question').slice(0, 40);
               return `
                 <tr>
-                  <td style="max-width:360px;">${escapeHtml(q.question_text)}</td>
+                  <td style="max-width:380px; color:var(--adm-ivory); font-weight:500;">${escapeHtml(q.question_text)}</td>
                   <td>${escapeHtml(typeLabel)}</td>
                   <td style="text-transform:capitalize;">${escapeHtml(q.difficulty || 'easy')}</td>
                   <td class="tabular-nums">${(q.options || []).length}</td>
@@ -112,12 +156,12 @@ function renderTable(mainEl) {
                     </span>
                   </td>
                   <td>
-                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                      <button type="button" class="btn btn-sm btn-ghost" data-edit-q="${escapeHtml(q.id)}">Edit</button>
-                      <button type="button" class="btn btn-sm btn-secondary" data-toggle-q="${escapeHtml(q.id)}">
+                    <div class="table-actions">
+                      <button type="button" class="btn btn-sm btn-ghost" data-edit-q="${escapeHtml(q.id)}" aria-label="Edit question: ${escapeHtml(shortTitle)}">Edit</button>
+                      <button type="button" class="btn btn-sm btn-secondary" data-toggle-q="${escapeHtml(q.id)}" aria-label="${q.is_active ? 'Deactivate' : 'Activate'} question: ${escapeHtml(shortTitle)}">
                         ${q.is_active ? 'Deactivate' : 'Activate'}
                       </button>
-                      <button type="button" class="btn btn-sm btn-danger" data-delete-q="${escapeHtml(q.id)}">Delete</button>
+                      <button type="button" class="btn btn-sm btn-danger" data-delete-q="${escapeHtml(q.id)}" aria-label="Delete question: ${escapeHtml(shortTitle)}">Delete</button>
                     </div>
                   </td>
                 </tr>
@@ -203,7 +247,7 @@ function openQuestionModal(existing, mainEl) {
           <textarea id="q-text" class="form-control" required>${escapeHtml(existing?.question_text || '')}</textarea>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="quiz-modal-grid">
           <div class="form-group">
             <label class="form-label" for="q-type">Question Type *</label>
             <select id="q-type" class="form-control">

@@ -27,28 +27,33 @@ async function initLawsPage() {
     return;
   }
 
+  container.className = 'laws-stack';
   container.innerHTML = data
     .map((law) => {
       const safeUrl = sanitizeUrl(law.source_url);
       return `
-        <article class="atlas-panel">
-          <div class="meta-line" style="margin-bottom:8px;">
-            ${law.republic_act_number ? `<span style="font-weight:600; color:var(--sage);">${escapeHtml(law.republic_act_number)}</span>` : ''}
-            ${law.effective_date ? `<span class="meta-sep">&middot;</span><span>Effective ${escapeHtml(law.effective_date)}</span>` : ''}
+        <article class="law-card">
+          <div class="law-card__header">
+            <div class="meta-line">
+              ${law.republic_act_number ? `<span style="font-weight:600; color:var(--text-primary);">${escapeHtml(law.republic_act_number)}</span>` : ''}
+              ${law.effective_date ? `<span class="meta-sep">&middot;</span><span>Effective ${escapeHtml(law.effective_date)}</span>` : ''}
+            </div>
+            <h2 class="law-card__title">${escapeHtml(law.title)}</h2>
+            ${law.summary ? `<p class="law-card__summary">${escapeHtml(law.summary)}</p>` : ''}
           </div>
-          <h2 style="font-size:1.38rem;">${escapeHtml(law.title)}</h2>
-          ${law.summary ? `<p class="prose" style="margin-top:10px; color:var(--muted);">${escapeHtml(law.summary)}</p>` : ''}
           ${
             law.content || law.full_text
               ? `<details class="law-card__details">
-                  <summary>Read Full Explanation / Statutory Notes</summary>
+                  <summary>
+                    <span>Read Full Explanation / Statutory Notes</span>
+                  </summary>
                   <div class="law-card__full prose">${escapeHtml(law.content || law.full_text)}</div>
                 </details>`
               : ''
           }
           ${
             safeUrl
-              ? `<div style="margin-top:14px;">
+              ? `<div class="law-card__actions">
                   <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">Official Source &nearr;</a>
                 </div>`
               : ''

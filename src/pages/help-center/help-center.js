@@ -83,17 +83,23 @@ function renderArticles() {
     return;
   }
 
+  host.className = 'help-stack';
   host.innerHTML = filtered
     .map(
       (a) => `
-      <article class="atlas-panel">
-        <div class="meta-line" style="margin-bottom:6px;">
-          <span style="text-transform:uppercase; font-weight:600;">${escapeHtml(a.article_type || 'Guide')}</span>
-          ${a.category ? `<span class="meta-sep">&middot;</span><span>${escapeHtml(a.category)}</span>` : ''}
-        </div>
-        <h2 style="font-size:1.3rem;">${escapeHtml(a.title)}</h2>
+      <details class="help-card">
+        <summary class="help-card__summary">
+          <div class="help-card__header-main">
+            <div class="meta-line" style="margin-bottom:6px;">
+              <span style="font-weight:600; color:var(--sage); text-transform:uppercase; font-size:0.78rem; letter-spacing:0.04em;">${escapeHtml(a.article_type || 'FAQ')}</span>
+              ${a.category ? `<span class="meta-sep">&middot;</span><span style="color:var(--muted); font-size:0.84rem;">${escapeHtml(a.category)}</span>` : ''}
+            </div>
+            <h2 class="help-card__title">${escapeHtml(a.title)}</h2>
+          </div>
+          <span class="help-card__chevron" aria-hidden="true"></span>
+        </summary>
         <div class="help-article__content prose">${escapeHtml(a.content || '')}</div>
-      </article>
+      </details>
     `
     )
     .join('');

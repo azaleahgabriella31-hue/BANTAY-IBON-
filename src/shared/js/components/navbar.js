@@ -4,6 +4,7 @@ import { verifyAdminAccess } from '../auth/admin-auth.js';
 import { getSavedTheme, updateThemeButtons } from '../services/theme-service.js';
 import { renderBrandMark } from './brand-mark.js';
 import { showToast } from './toast.js';
+import { openModal, closeModal } from './modal.js';
 
 const NAV_LINKS = [
   { key: 'home', label: 'Home', href: '/src/pages/home/home.html' },
@@ -214,15 +215,38 @@ export async function renderNavbar(activeKey = '') {
   });
 
   host.querySelectorAll('[data-signout-btn]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      try {
-        await logoutUser();
-        window.sessionStorage.removeItem('bantay_ibon_active_conv');
-        showToast('Signed out successfully.', 'success');
-        window.location.href = '/src/pages/home/home.html';
-      } catch (err) {
-        showToast(err.message || 'Unable to sign out.', 'error');
-      }
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeAllMenus(false);
+
+      openModal({
+        title: 'Sign Out of Bantay Ibon?',
+        bodyHtml: `
+          <p style="color:var(--text-body); line-height:1.6; text-align:center;">
+            Are you sure you want to sign out of your account? You will need to sign back in to access your private Bird Journal and saved favorites.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:20px;">
+            <button type="button" class="btn btn-secondary" id="signout-cancel-btn">Cancel</button>
+            <button type="button" class="btn btn-danger" id="signout-confirm-btn">Sign Out</button>
+          </div>
+        `,
+      });
+
+      document.getElementById('signout-cancel-btn')?.addEventListener('click', () => {
+        closeModal();
+      });
+
+      document.getElementById('signout-confirm-btn')?.addEventListener('click', async () => {
+        closeModal();
+        try {
+          await logoutUser();
+          window.sessionStorage.removeItem('bantay_ibon_active_conv');
+          showToast('Signed out successfully.', 'success');
+          window.location.href = '/src/pages/home/home.html';
+        } catch (err) {
+          showToast(err.message || 'Unable to sign out.', 'error');
+        }
+      });
     });
   });
 

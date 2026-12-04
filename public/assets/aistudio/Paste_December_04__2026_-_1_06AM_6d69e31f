@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile & Learning — Tabbed Collections</title>
+
+  <!-- Google Fonts: Fraunces & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600..800;1,9..144,600..800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --bg-canvas: #121c17;
+      --bg-card: #18251e;
+      --bg-subcard: #131e18;
+      --bg-input: #111b16;
+      --bg-hover: #1e2e26;
+      --border-subtle: #26382f;
+      --border-strong: #32493d;
+
+      --text-primary: #f3f6f4;
+      --text-secondary: #a8b7af;
+      --text-muted: #76887f;
+
+      --cream-btn: #f4f2ec;
+      --cream-btn-hover: #e5e2d9;
+      --cream-btn-text: #121c17;
+
+      --emerald-btn: #0f7644;
+      --emerald-btn-hover: #138c51;
+
+      --badge-ce-bg: rgba(185, 56, 56, 0.16);
+      --badge-ce-border: rgba(220, 83, 83, 0.36);
+      --badge-ce-text: #f28b82;
+
+      --badge-vu-bg: rgba(196, 138, 43, 0.16);
+      --badge-vu-border: rgba(224, 169, 73, 0.36);
+      --badge-vu-text: #f6c46d;
+
+      --badge-un-bg: rgba(118, 136, 127, 0.16);
+      --badge-un-border: rgba(145, 166, 156, 0.32);
+      --badge-un-text: #b7c6be;
+
+      --font-serif: "Fraunces", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 36px 20px 64px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Typography Helpers */
+    .font-serif {
+      font-family: var(--font-serif);
+      font-style: italic;
+      letter-spacing: -0.015em;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    /* =========================
+       1. PROFILE HEADER CARD
+       ========================= */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .profile-identity {
+      background-color: var(--bg-subcard);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--border-strong);
+      background-color: #23352c;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1.35rem;
+      color: var(--cream-btn);
+    }
+
+    .user-handle {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .user-email {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .user-meta {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .stat-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-mini-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .stat-mini-val {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .stat-mini-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .profile-form-area {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .form-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .text-input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--emerald-btn);
+    }
+
+    .file-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .file-btn {
+      background-color: #e6ebe8;
+      color: #121c17;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .helper-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    /* Buttons */
+    .btn-cream {
+      background-color: var(--cream-btn);
+      color: var(--cream-btn-text);
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 18px;
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-cream:hover {
+      background-color: var(--cream-btn-hover);
+    }
+
+    .btn-emerald {
+      background-color: var(--emerald-btn);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 16px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-emerald:hover {
+      background-color: var(--emerald-btn-hover);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 5px 14px;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--text-secondary);
+    }
+
+    /* =========================
+       2. TABBED COLLECTIONS CARD
+       ========================= */
+    .collections-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .tab-bar {
+      display: inline-flex;
+      background-color: var(--bg-subcard);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border-strong);
+    }
+
+    .tab-count {
+      background-color: rgba(244, 242, 236, 0.1);
+      color: var(--cream-btn);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .tab-btn.active .tab-count {
+      background-color: var(--emerald-btn);
+      color: #ffffff;
+    }
+
+    .tab-panel {
+      display: none;
+      padding-top: 20px;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .collection-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .item-card {
+      background-color: var(--bg-subcard);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .item-card:hover {
+      border-color: var(--border-strong);
+      background-color: var(--bg-hover);
+    }
+
+    .item-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .item-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-style: italic;
+      margin-top: 2px;
+    }
+
+    .item-meta {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-ce {
+      background-color: var(--badge-ce-bg);
+      border: 1px solid var(--badge-ce-border);
+      color: var(--badge-ce-text);
+    }
+
+    .badge-vu {
+      background-color: var(--badge-vu-bg);
+      border: 1px solid var(--badge-vu-border);
+      color: var(--badge-vu-text);
+    }
+
+    .badge-un {
+      background-color: var(--badge-un-bg);
+      border: 1px solid var(--badge-un-border);
+      color: var(--badge-un-text);
+    }
+
+    .collection-footer {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .showing-hint {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================
+       3. QUIZ MASTERY & ACTIVITY
+       ========================= */
+    .quiz-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-box {
+      background-color: var(--bg-subcard);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .kpi-value {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 6px;
+      line-height: 1.1;
+    }
+
+    .difficulty-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .diff-box {
+      background-color: var(--bg-subcard);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .diff-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .diff-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .diff-pct {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background-color: #23332b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: #79b796;
+      border-radius: 999px;
+    }
+
+    .diff-attempts {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .table-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .activity-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    .activity-table th {
+      text-align: left;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .activity-table td {
+      padding: 13px 12px;
+      border-bottom: 1px solid rgba(38, 56, 47, 0.65);
+      color: var(--text-primary);
+    }
+
+    .activity-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .activity-table tbody tr:hover {
+      background-color: rgba(30, 46, 38, 0.55);
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .profile-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-fields,
+      .collection-grid,
+      .kpi-grid,
+      .difficulty-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- =====================================
+         SECTION 1: PROFILE HEADER & DETAILS
+         ===================================== -->
+    <section class="card">
+      <div class="profile-grid">
+        <!-- Left: User Summary & Counters -->
+        <div class="profile-identity">
+          <div class="avatar-row">
+            <div class="avatar" aria-hidden="true">a</div>
+            <div>
+              <h1 class="user-handle font-serif">admin</h1>
+              <p class="user-email">admin@bantayibon.com</p>
+              <p class="user-meta">Member since Nov 29, 2026 • 10 journal entries</p>
+            </div>
+          </div>
+
+          <div class="stat-mini-grid">
+            <div class="stat-mini-box">
+              <div class="stat-mini-val">12</div>
+              <div class="stat-mini-label">Favorites</div>
+            </div>
+            <div class="stat-mini-box">
+              <div class="stat-mini-val">10</div>
+              <div class="stat-mini-label">Journal</div>
+            </div>
+            <div class="stat-mini-box">
+              <div class="stat-mini-val">9</div>
+              <div class="stat-mini-label">Quizzes</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Edit Profile Form -->
+        <div class="profile-form-area">
+          <div>
+            <h2 class="section-title font-serif">Profile Details</h2>
+            <p class="section-subtitle">
+              Update how your name and photo appear across your Bantay Ibon account.
+            </p>
+
+            <div class="form-fields">
+              <div class="field-group">
+                <label for="fullName">Full Name</label>
+                <input id="fullName" class="text-input" type="text" value="admin" />
+              </div>
+
+              <div class="field-group">
+                <label for="profileImage">Profile Image</label>
+                <div class="file-input-wrap">
+                  <button type="button" class="file-btn" onclick="document.getElementById('profileImage').click()">
+                    Choose file
+                  </button>
+                  <span id="fileNameLabel">No file chosen</span>
+                  <input
+                    id="profileImage"
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    style="display: none"
+                    onchange="document.getElementById('fileNameLabel').textContent = this.files[0]?.name || 'No file chosen'"
+                  />
+                </div>
+                <p class="helper-hint">JPG, PNG, or WEBP up to 2 MB.</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button type="button" class="btn-cream">Save Profile Changes</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         SECTION 2: TABBED COLLECTIONS
+         ===================================== -->
+    <section class="card" aria-label="Saved Species and Fieldbook">
+      <div class="collections-header">
+        <div>
+          <h2 class="section-title font-serif" id="collectionHeading">Favorite Species (12)</h2>
+          <p class="section-subtitle" id="collectionSubheading">
+            Bookmarked Philippine bird species for quick study
+          </p>
+        </div>
+
+        <div class="tab-bar" role="tablist">
+          <button
+            type="button"
+            class="tab-btn active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-favorites"
+            data-tab="favorites"
+          >
+            Favorite Species <span class="tab-count">12</span>
+          </button>
+
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-journal"
+            data-tab="journal"
+          >
+            Bird Journal Entries <span class="tab-count">10</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: FAVORITE SPECIES PREVIEW (4 of 12) -->
+      <div id="panel-favorites" class="tab-panel active" role="tabpanel">
+        <div class="collection-grid">
+          <article class="item-card">
+            <div>
+              <h3 class="item-title">Philippine Cockatoo</h3>
+              <p class="item-sub">Cacatua haematuropygia</p>
+            </div>
+            <span class="badge badge-ce">Critically Endangered</span>
+          </article>
+
+          <article class="item-card">
+            <div>
+              <h3 class="item-title">Philippine Eagle</h3>
+              <p class="item-sub">Pithecophaga jefferyi</p>
+            </div>
+            <span class="badge badge-ce">Critically Endangered</span>
+          </article>
+
+          <article class="item-card">
+            <div>
+              <h3 class="item-title">Rufous Hornbill</h3>
+              <p class="item-sub">Buceros hydrocorax</p>
+            </div>
+            <span class="badge badge-vu">Vulnerable</span>
+          </article>
+
+          <article class="item-card">
+            <div>
+              <h3 class="item-title">Sulu Hornbill</h3>
+              <p class="item-sub">Anthracoceros montani</p>
+            </div>
+            <span class="badge badge-ce">Critically Endangered</span>
+          </article>
+        </div>
+
+        <div class="collection-footer">
+          <span class="showing-hint">Showing 4 most recent of 12 bookmarked species</span>
+          <a href="/favorites" class="btn-cream">Manage All Favorite Birds (12) →</a>
+        </div>
+      </div>
+
+      <!-- TAB 2: BIRD JOURNAL ENTRIES PREVIEW (4 of 10) -->
+      <div id="panel-journal" class="tab-panel" role="tabpanel">
+        <div class="collection-grid">
+          <article class="item-card">
+            <div>
+              <h3 class="item-title">ibon adarna <span class="item-sub">(fahry)</span></h3>
+              <p class="item-meta">02/12/2026 • bahay ni ester</p>
+            </div>
+            <span class="badge badge-un">Unidentified</span>
+          </article>
+
+          <article class="item-card">
+            <div>
+              <h3 class="item-title">Philippine Serpent Eagle</h3>
+              <p class="item-meta">01/12/2026 • Mt. Makiling Forest Reserve</p>
+            </div>
+            <span class="badge badge-vu">Verified</span>
+          </article>
+
+          <article class="item-card">
+            <div>
+              <h3 class="item-title">White-collared Kingfisher</h3>
+              <p class="item-meta">30/11/2026 • Sorsogon Coastal Wetland</p>
+            </div>
+            <span class="badge badge-vu">Verified</span>
+          </article>
+
+          <article class="item-card">
+            <div>
+              <h3 class="item-title">Scale-feathered Malkoha</h3>
+              <p class="item-meta">29/11/2026 • Bulusan Volcano Natural Park</p>
+            </div>
+            <span class="badge badge-vu">Verified</span>
+          </article>
+        </div>
+
+        <div class="collection-footer">
+          <span class="showing-hint">Showing 4 latest entries of 10 field sightings</span>
+          <a href="/journal" class="btn-cream">Manage Journal Entries (10) →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         SECTION 3: QUIZ MASTERY & ACTIVITY
+         ===================================== -->
+    <section class="card">
+      <div class="quiz-header">
+        <div>
+          <h2 class="section-title font-serif">Quiz Mastery &amp; Activity</h2>
+          <p class="section-subtitle">
+            Track your performance by difficulty and revisit detailed answer reviews
+          </p>
+        </div>
+        <a href="/quiz" class="btn-emerald">Take a Quiz</a>
+      </div>
+
+      <!-- Top KPI Row -->
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Quizzes Attempted</div>
+          <div class="kpi-value">9</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Average Score</div>
+          <div class="kpi-value">67%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Highest Score</div>
+          <div class="kpi-value">100%</div>
+        </div>
+      </div>
+
+      <!-- Difficulty Progress Row -->
+      <div class="difficulty-grid">
+        <div class="diff-box">
+          <div class="diff-top">
+            <span class="diff-name">Easy Level</span>
+            <span class="diff-pct">100%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: 100%"></div>
+          </div>
+          <div class="diff-attempts">1 attempt</div>
+        </div>
+
+        <div class="diff-box">
+          <div class="diff-top">
+            <span class="diff-name">Medium Level</span>
+            <span class="diff-pct">60%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: 60%"></div>
+          </div>
+          <div class="diff-attempts">5 attempts</div>
+        </div>
+
+        <div class="diff-box">
+          <div class="diff-top">
+            <span class="diff-name">Hard Level</span>
+            <span class="diff-pct">67%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: 67%"></div>
+          </div>
+          <div class="diff-attempts">3 attempts</div>
+        </div>
+      </div>
+
+      <!-- Recent Quiz Activity Table -->
+      <h3 class="table-title font-serif">Recent Quiz Activity</h3>
+      <table class="activity-table">
+        <thead>
+          <tr>
+            <th>Difficulty</th>
+            <th>Score</th>
+            <th>Completed</th>
+            <th style="text-align: right">Review</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Medium</td>
+            <td>100%</td>
+            <td>03/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td>Hard</td>
+            <td>100%</td>
+            <td>03/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td>Easy</td>
+            <td>100%</td>
+            <td>03/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td>Medium</td>
+            <td>100%</td>
+            <td>03/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td>Medium</td>
+            <td>0%</td>
+            <td>03/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td>Hard</td>
+            <td>0%</td>
+            <td>03/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td>Hard</td>
+            <td>100%</td>
+            <td>03/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td>Medium</td>
+            <td>0%</td>
+            <td>03/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td>Medium</td>
+            <td>100%</td>
+            <td>02/12/2026</td>
+            <td style="text-align: right"><button type="button" class="btn-ghost">View</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const tabMeta = {
+      favorites: {
+        title: "Favorite Species (12)",
+        subtitle: "Bookmarked Philippine bird species for quick study",
+      },
+      journal: {
+        title: "Bird Journal Entries (10)",
+        subtitle: "Recorded bird sightings, notes, and identifications",
+      },
+    };
+
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+    const headingEl = document.getElementById("collectionHeading");
+    const subheadingEl = document.getElementById("collectionSubheading");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+
+        tabButtons.forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        tabPanels.forEach((p) => p.classList.remove("active"));
+
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById(`panel-${target}`).classList.add("active");
+
+        headingEl.textContent = tabMeta[target].title;
+        subheadingEl.textContent = tabMeta[target].subtitle;
+      });
+    });
+  </script>
+</body>
+</html>

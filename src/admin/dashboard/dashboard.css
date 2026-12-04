@@ -1,12 +1,68 @@
-/* Admin Dashboard Overview */
+/* Admin Dashboard Overview Styles */
 
-.admin-header {
+body.admin-portal .kpi-strip--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.overview-species-list {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  flex-direction: column;
+}
+
+.overview-species-row {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 24px;
+  gap: 14px;
+  padding: 15px 24px;
+  border-bottom: 1px solid var(--adm-border);
+}
+
+.overview-species-row:last-child {
+  border-bottom: none;
+}
+
+.overview-species-row__name {
+  font-weight: 600;
+  color: var(--adm-ivory);
+  font-size: 0.92rem;
+}
+
+.overview-species-row__sci {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.84rem;
+  color: var(--adm-sage-gray);
+  margin-top: 2px;
+}
+
+.overview-species-row__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  body.admin-portal .kpi-strip--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  body.admin-portal .kpi-strip--3 {
+    grid-template-columns: 1fr;
+  }
+
+  .overview-species-row {
+    padding-inline: 18px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .overview-species-row__badges {
+    justify-content: flex-start;
+  }
 }

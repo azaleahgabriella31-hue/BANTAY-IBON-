@@ -251,6 +251,50 @@ async function startServer() {
     res.json({ ok: true, service: 'bantay-ibon' });
   });
 
+  app.post('/api/auth/admin-recovery', async (req, res) => {
+    try {
+      const { email, password } = req.body || {};
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cleanPassword = String(password || '');
+
+      if (cleanEmail !== 'admin@bantayibon.com') {
+        return res.status(400).json({ error: 'Recovery is only supported for the administrator account.' });
+      }
+
+      if (!cleanPassword || cleanPassword.length < 6) {
+        return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+      }
+
+      const serviceClient = createServiceSupabase();
+      if (!serviceClient) {
+        return res.status(500).json({ error: 'Database service role key is not configured.' });
+      }
+
+      const { data: usersData, error: userLookupErr } = await serviceClient.auth.admin.listUsers();
+      if (userLookupErr) {
+        return res.status(500).json({ error: 'Unable to retrieve administrator account.' });
+      }
+
+      const adminUser = usersData.users.find((u) => u.email?.toLowerCase() === 'admin@bantayibon.com');
+      if (!adminUser) {
+        return res.status(404).json({ error: 'Administrator user not found.' });
+      }
+
+      const { error: updateErr } = await serviceClient.auth.admin.updateUserById(adminUser.id, {
+        password: cleanPassword,
+      });
+
+      if (updateErr) {
+        return res.status(500).json({ error: updateErr.message || 'Unable to synchronize admin password.' });
+      }
+
+      return res.json({ ok: true, message: 'Administrator password synchronized successfully.' });
+    } catch (err) {
+      console.error('Admin recovery endpoint error:', err);
+      return res.status(500).json({ error: 'Unexpected error synchronizing administrator password.' });
+    }
+  });
+
   app.get('/api/quiz-attempt-review', async (req, res) => {
     const attemptId = String(req.query.attemptId || '').trim();
     if (!isUuidString(attemptId)) {

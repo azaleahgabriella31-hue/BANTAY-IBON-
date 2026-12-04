@@ -1,26 +1,6 @@
 /* Users Management & Registration Analytics Admin Styles */
 
-.admin-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 24px;
-}
-
-.admin-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  margin-bottom: 20px;
-}
-
 .trend-panel {
-  margin-top: 24px;
   margin-bottom: 24px;
 }
 
@@ -29,18 +9,19 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
 .trend-chart {
   display: flex;
   align-items: flex-end;
   gap: 12px;
-  min-height: 190px;
-  padding: 16px 12px 8px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  min-height: 204px;
+  padding: 20px 14px 12px;
+  background-color: var(--adm-bg);
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
   overflow-x: auto;
 }
 
@@ -50,12 +31,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .trend-bar-count {
+  font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 600;
+  color: var(--adm-ivory);
   font-variant-numeric: tabular-nums;
 }
 
@@ -65,19 +48,59 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  background-color: var(--adm-chart-track);
+  border-radius: 8px;
+  padding: 4px 0 0;
 }
 
 .trend-bar-fill {
-  width: 70%;
+  width: 68%;
   min-height: 6px;
-  background: var(--sage);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: linear-gradient(180deg, var(--adm-emerald-ink) 0%, var(--adm-emerald) 100%);
+  border-radius: 6px 6px 0 0;
   transition: height var(--dur-base) var(--ease-atlas);
 }
 
 .trend-bar-label {
-  font-size: 0.75rem;
-  color: var(--muted);
+  font-size: 0.74rem;
+  color: var(--adm-sage-gray);
   text-align: center;
   word-break: break-word;
+}
+
+.users-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.user-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--adm-border);
+}
+
+.user-summary-item__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--adm-sage-gray);
+}
+
+.user-summary-item__val {
+  margin-top: 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--adm-ivory);
+}
+
+@media (max-width: 640px) {
+  .user-summary-strip {
+    grid-template-columns: 1fr;
+  }
 }

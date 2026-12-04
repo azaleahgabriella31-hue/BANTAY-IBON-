@@ -1,20 +1,19 @@
 /* Help Center Management Admin Styles */
 
-.admin-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 24px;
+.help-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 110px;
+  gap: 12px;
 }
 
-.admin-toolbar {
+.table-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 20px;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .help-form-grid {
+    grid-template-columns: 1fr;
+  }
 }

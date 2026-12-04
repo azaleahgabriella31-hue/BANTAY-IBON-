@@ -1,5 +1,6 @@
 import { mountAdminShell } from '../admin-shell.js';
 import { escapeHtml, sanitizeUrl } from '../../shared/js/utils/pure-logic.js';
+import { filterAdminSpecies } from '../../shared/js/utils/admin-logic.js';
 import {
   adminListSpecies,
   adminSaveSpecies,
@@ -23,6 +24,7 @@ const STATUS_OPTIONS = [
 let speciesRows = [];
 let searchTerm = '';
 let statusFilter = 'all';
+let publishFilter = 'all';
 
 mountAdminShell('species-management', async (mainEl) => {
   await loadAndRender(mainEl);
@@ -33,27 +35,63 @@ async function loadAndRender(mainEl) {
   const { data, error } = await adminListSpecies();
   speciesRows = data || [];
 
+  const publishedCount = speciesRows.filter((s) => s.is_published).length;
+  const draftCount = speciesRows.length - publishedCount;
+
   mainEl.innerHTML = `
-    <div class="admin-header">
-      <div>
-        <p class="eyebrow">Content Archive</p>
+    <header class="admin-header">
+      <div class="admin-header__titles">
         <h1>Species Management</h1>
+        <p class="admin-header__subtitle">
+          Curate Philippine bird taxonomy, conservation classifications, habitat details, and Supabase field photography.
+        </p>
+        <div class="admin-meta-summary tabular-nums">
+          <span>${speciesRows.length} total species</span>
+          <span aria-hidden="true">·</span>
+          <span>${publishedCount} published</span>
+          <span aria-hidden="true">·</span>
+          <span>${draftCount} draft${draftCount === 1 ? '' : 's'}</span>
+        </div>
       </div>
-      <button type="button" id="add-species-btn" class="btn btn-primary btn-sm">+ Add Species</button>
-    </div>
+      <div class="admin-header__actions">
+        <button type="button" id="add-species-btn" class="btn btn-primary btn-sm">+ Add Species</button>
+      </div>
+    </header>
 
     ${error ? `<div class="form-error" style="margin-bottom:16px;">${escapeHtml(error)}</div>` : ''}
 
     <div class="admin-toolbar">
       <div class="admin-toolbar__search">
-        <input type="search" id="species-search-input" class="form-control" placeholder="Search by common or scientific name..." value="${escapeHtml(searchTerm)}" />
+        <input
+          type="search"
+          id="species-search-input"
+          class="form-control"
+          placeholder="Search by common name, scientific name, or habitat..."
+          aria-label="Search species"
+          value="${escapeHtml(searchTerm)}"
+        />
       </div>
-      <select id="species-status-filter" class="form-control" style="width:auto; min-width:200px;">
+      <select id="species-status-filter" class="form-control" style="width:auto; min-width:210px;" aria-label="Filter by conservation status">
         <option value="all" ${statusFilter === 'all' ? 'selected' : ''}>All Conservation Statuses</option>
         ${STATUS_OPTIONS.map(
           (st) => `<option value="${escapeHtml(st)}" ${statusFilter === st ? 'selected' : ''}>${escapeHtml(st)}</option>`
         ).join('')}
       </select>
+      <div class="filter-bar" role="group" aria-label="Filter by publication status">
+        ${[
+          { key: 'all', label: 'All' },
+          { key: 'published', label: 'Published' },
+          { key: 'draft', label: 'Drafts' },
+        ]
+          .map(
+            (tab) => `
+          <button type="button" class="filter-btn ${publishFilter === tab.key ? 'is-active' : ''}" data-pub-filter="${tab.key}">
+            ${tab.label}
+          </button>
+        `
+          )
+          .join('')}
+      </div>
     </div>
 
     <div id="species-table-host"></div>
@@ -73,6 +111,14 @@ async function loadAndRender(mainEl) {
     renderTable(mainEl);
   });
 
+  mainEl.querySelectorAll('[data-pub-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      publishFilter = btn.getAttribute('data-pub-filter') || 'all';
+      mainEl.querySelectorAll('[data-pub-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderTable(mainEl);
+    });
+  });
+
   renderTable(mainEl);
 }
 
@@ -80,23 +126,14 @@ function renderTable(mainEl) {
   const host = document.getElementById('species-table-host');
   if (!host) return;
 
-  const filtered = speciesRows.filter((row) => {
-    if (statusFilter !== 'all' && String(row.conservation_status || '').toLowerCase() !== statusFilter.toLowerCase()) {
-      return false;
-    }
-    if (searchTerm) {
-      const hay = `${row.common_name || ''} ${row.scientific_name || ''} ${row.habitat || ''}`.toLowerCase();
-      return hay.includes(searchTerm);
-    }
-    return true;
-  });
+  const filtered = filterAdminSpecies(speciesRows, { searchTerm, statusFilter, publishFilter });
 
   if (filtered.length === 0) {
     host.innerHTML = `
       <div class="empty-state">
         <h2 class="empty-state__title">${speciesRows.length === 0 ? 'No Species Records in Supabase' : 'No Matching Species'}</h2>
         <p class="empty-state__desc">
-          ${speciesRows.length === 0 ? 'Add a Philippine bird species record to populate the Bantay Ibon archive.' : 'Adjust your search query or conservation status filter.'}
+          ${speciesRows.length === 0 ? 'Add a Philippine bird species record to populate the Bantay Ibon archive.' : 'Adjust your search query, conservation status, or publication filter.'}
         </p>
       </div>
     `;
@@ -110,7 +147,7 @@ function renderTable(mainEl) {
           <tr>
             <th>Photo</th>
             <th>Common &amp; Scientific Name</th>
-            <th>Status</th>
+            <th>Conservation Status</th>
             <th>Publication</th>
             <th>Actions</th>
           </tr>
@@ -119,18 +156,19 @@ function renderTable(mainEl) {
           ${filtered
             .map((sp) => {
               const imgUrl = sp.image_path ? getBirdImageUrl(sp.image_path) : '';
+              const nameLabel = sp.common_name || 'Untitled';
               return `
                 <tr>
                   <td>
                     ${
                       imgUrl
-                        ? `<img class="species-thumb" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(sp.image_alt || sp.common_name)}" referrerpolicy="no-referrer" />`
+                        ? `<img class="species-thumb" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(sp.image_alt || nameLabel)}" referrerpolicy="no-referrer" />`
                         : '<div class="species-thumb-empty">No photo</div>'
                     }
                   </td>
                   <td>
-                    <div style="font-weight:600;">${escapeHtml(sp.common_name || 'Untitled')}</div>
-                    <div class="scientific-name" style="font-size:0.84rem; color:var(--muted);">${escapeHtml(sp.scientific_name || '')}</div>
+                    <div style="font-weight:600; color:var(--adm-ivory);">${escapeHtml(nameLabel)}</div>
+                    <div class="scientific-name" style="font-size:0.84rem; color:var(--adm-sage-gray);">${escapeHtml(sp.scientific_name || '')}</div>
                   </td>
                   <td>${renderStatusLabel(sp.conservation_status)}</td>
                   <td>
@@ -139,12 +177,12 @@ function renderTable(mainEl) {
                     </span>
                   </td>
                   <td>
-                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                      <button type="button" class="btn btn-sm btn-ghost" data-edit-species="${escapeHtml(sp.id)}">Edit</button>
-                      <button type="button" class="btn btn-sm btn-secondary" data-toggle-publish="${escapeHtml(sp.id)}">
+                    <div class="table-actions">
+                      <button type="button" class="btn btn-sm btn-ghost" data-edit-species="${escapeHtml(sp.id)}" aria-label="Edit ${escapeHtml(nameLabel)}">Edit</button>
+                      <button type="button" class="btn btn-sm btn-secondary" data-toggle-publish="${escapeHtml(sp.id)}" aria-label="${sp.is_published ? 'Unpublish' : 'Publish'} ${escapeHtml(nameLabel)}">
                         ${sp.is_published ? 'Unpublish' : 'Publish'}
                       </button>
-                      <button type="button" class="btn btn-sm btn-danger" data-delete-species="${escapeHtml(sp.id)}">Delete</button>
+                      <button type="button" class="btn btn-sm btn-danger" data-delete-species="${escapeHtml(sp.id)}" aria-label="Delete ${escapeHtml(nameLabel)}">Delete</button>
                     </div>
                   </td>
                 </tr>
@@ -279,11 +317,11 @@ function openSpeciesModal(existing, mainEl) {
         </div>
 
         <div class="form-group species-form-full">
-          <div style="background:var(--number-background); border:1px solid var(--card-border); border-radius:var(--radius-sm); padding:12px 14px; margin-bottom:6px; font-size:0.84rem; color:var(--text-body);">
-            <strong style="display:block; color:var(--text-primary); margin-bottom:4px; font-weight:600;">Species Image Size &amp; Layout Specification Guide:</strong>
-            <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px; color:var(--muted);">
+          <div class="species-spec-guide">
+            <strong style="display:block; color:var(--adm-ivory); margin-bottom:4px; font-weight:600;">Species Image Size &amp; Layout Specification Guide:</strong>
+            <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px; color:var(--adm-sage-gray);">
               <li><strong>Aspect Ratio:</strong> Exactly 4:3 landscape ratio (e.g., 1200px &times; 900px recommended).</li>
-              <li><strong>Layout &amp; Framing:</strong> Center the bird subject within the frame with generous breathing room around edges. Both species cards and the detail hero use <code>object-fit: cover</code> and <code>object-position: center</code>; proper centering prevents wing or tail clipping.</li>
+              <li><strong>Layout &amp; Framing:</strong> Center the bird subject within the frame with generous breathing room around edges.</li>
               <li><strong>File Requirements:</strong> Clean JPG, PNG, or WEBP image under 5 MB with natural contrast.</li>
             </ul>
           </div>

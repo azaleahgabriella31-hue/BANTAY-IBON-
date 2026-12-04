@@ -13,24 +13,28 @@ let difficulty = 'easy';
 let isAuthenticated = false;
 
 function bindQuizExitConfirmation() {
-  const backLink = document.getElementById('quiz-back-link');
-  if (!backLink || backLink.dataset.exitBound === 'true') return;
-  backLink.dataset.exitBound = 'true';
+  if (window.__quizExitBound) return;
+  window.__quizExitBound = true;
 
-  backLink.addEventListener('click', (e) => {
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a');
+    if (!link) return;
     const isActiveSession = isAuthenticated && questions.length > 0 && !quizSubmitted;
     if (!isActiveSession) return;
 
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
     e.preventDefault();
-    const targetHref = backLink.getAttribute('href') || '/src/pages/quizzes/quizzes.html';
+    e.stopPropagation();
 
     openModal({
       title: 'Exit Quiz Session?',
       bodyHtml: `
-        <p style="color:var(--text-body); line-height:1.6;">
+        <p style="color:var(--text-body); line-height:1.6; text-align:center;">
           Are you sure you want to leave this quiz? Your current progress and selected answers will not be saved.
         </p>
-        <div style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:20px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:20px;">
           <button type="button" class="btn btn-secondary" id="quiz-exit-stay-btn">Stay in Quiz</button>
           <button type="button" class="btn btn-danger" id="quiz-exit-confirm-btn">Exit Quiz</button>
         </div>
@@ -43,8 +47,16 @@ function bindQuizExitConfirmation() {
 
     document.getElementById('quiz-exit-confirm-btn')?.addEventListener('click', () => {
       closeModal();
-      window.location.href = targetHref;
+      window.location.href = href;
     });
+  }, true);
+
+  window.addEventListener('beforeunload', (e) => {
+    const isActiveSession = isAuthenticated && questions.length > 0 && !quizSubmitted;
+    if (isActiveSession) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
   });
 }
 
@@ -107,11 +119,9 @@ function renderQuestion() {
   const answeredCount = selectedAnswers.size;
 
   root.innerHTML = `
-    <article class="atlas-panel">
-      <div class="meta-line">
+    <article class="atlas-panel" style="max-width:760px; margin:0 auto;">
+      <div class="meta-line" style="justify-content:center; margin-bottom:12px;">
         <span style="text-transform:capitalize; font-weight:600;">${escapeHtml(difficulty)} Quiz</span>
-        <span class="meta-sep">&middot;</span>
-        <span class="tabular-nums">Question ${currentIndex + 1} of ${total}</span>
         <span class="meta-sep">&middot;</span>
         <span class="tabular-nums">${answeredCount} of ${total} answered</span>
       </div>
@@ -120,7 +130,7 @@ function renderQuestion() {
         <div class="quiz-progress-bar__fill" style="width:${pct}%"></div>
       </div>
 
-      <h1 style="font-size:clamp(1.35rem, 2.2vw, 1.75rem);">${escapeHtml(q.question_text)}</h1>
+      <h1 style="text-align:center; font-size:clamp(1.4rem, 2.4vw, 1.85rem); font-family:var(--font-display); line-height:1.4; margin:24px 0 28px; color:var(--text-primary);">${escapeHtml(q.question_text)}</h1>
 
       <div class="quiz-options-list" role="radiogroup" aria-label="Answer choices">
         ${(q.options || [])

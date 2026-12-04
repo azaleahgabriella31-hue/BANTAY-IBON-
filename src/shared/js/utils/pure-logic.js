@@ -88,15 +88,31 @@ export function selectBirdOfTheDay(speciesList, date = new Date()) {
     String(a.id || a.common_name || '').localeCompare(String(b.id || b.common_name || ''))
   );
 
-  // Deterministic calendar day key in Asia/Manila (+08:00) or UTC ISO date
+  // Deterministic calendar day key in Asia/Manila (+08:00)
   const manilaMs = date.getTime() + 8 * 60 * 60 * 1000;
-  const dayKey = new Date(manilaMs).toISOString().slice(0, 10);
-  let hash = 2166136261;
-  for (let i = 0; i < dayKey.length; i += 1) {
-    hash ^= dayKey.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
+  const todayDate = new Date(manilaMs);
+  const dayKey = todayDate.toISOString().slice(0, 10);
+
+  const getIndexForDayKey = (key) => {
+    let hash = 2166136261;
+    for (let i = 0; i < key.length; i += 1) {
+      hash ^= key.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return Math.abs(hash) % sorted.length;
+  };
+
+  let index = getIndexForDayKey(dayKey);
+
+  if (sorted.length >= 2) {
+    const yesterdayDate = new Date(todayDate.getTime() - 24 * 60 * 60 * 1000);
+    const yesterdayKey = yesterdayDate.toISOString().slice(0, 10);
+    const yesterdayIndex = getIndexForDayKey(yesterdayKey);
+    if (index === yesterdayIndex) {
+      index = (index + 1) % sorted.length;
+    }
   }
-  const index = Math.abs(hash) % sorted.length;
+
   return sorted[index];
 }
 
@@ -1440,4 +1456,89 @@ export function deriveConversationTopicTitle(messages, fallbackTitle = 'Bird Con
   return fallbackTitle;
 }
 
+export function formatJournalStatusLabel(status) {
+  const normalized = String(status || 'unidentified').toLowerCase().trim();
+  if (normalized === 'user_confirmed') return 'Confirmed';
+  if (normalized === 'ai_suggested') return 'AI Suggested';
+  return 'Unidentified';
+}
 
+export function buildProfileViewModel({
+  user = null,
+  profile = null,
+  attempts = [],
+  favorites = [],
+  journalEntries = [],
+} = {}) {
+  const safeAttempts = Array.isArray(attempts) ? attempts : [];
+  const safeFavorites = Array.isArray(favorites) ? favorites : [];
+  const safeJournal = Array.isArray(journalEntries) ? journalEntries : [];
+
+  const rawName =
+    profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    'Bantay Ibon Learner';
+  const fullName = String(rawName).trim() || 'Bantay Ibon Learner';
+
+  const initials =
+    fullName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('') || 'BI';
+
+  let joinedDate = 'Unavailable';
+  if (user?.created_at) {
+    const parsed = new Date(user.created_at);
+    if (!Number.isNaN(parsed.getTime())) {
+      joinedDate = parsed.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+    }
+  }
+
+  const stats = computeLearningStats(safeAttempts, safeFavorites.length);
+
+  return {
+    fullName,
+    email: String(user?.email || '').trim(),
+    initials,
+    joinedDate,
+    favoritesCount: safeFavorites.length,
+    journalCount: safeJournal.length,
+    stats,
+  };
+}
+
+export function filterQuizAttemptsByDifficulty(attempts, difficulty = 'all') {
+  const list = Array.isArray(attempts) ? attempts : [];
+  const cleanDiff = String(difficulty || 'all').toLowerCase().trim();
+  if (!cleanDiff || cleanDiff === 'all') return list;
+  return list.filter((a) => String(a.difficulty || '').toLowerCase().trim() === cleanDiff);
+}
+
+export function formatQuizAttemptDate(rawDate) {
+  if (!rawDate) return 'Unavailable';
+  const d = new Date(rawDate);
+  if (Number.isNaN(d.getTime())) return 'Unavailable';
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+export function computeCollectionsPreview(items, maxCount = 4) {
+  const list = Array.isArray(items) ? items : [];
+  const max = Math.max(1, maxCount);
+  const displayed = list.slice(0, max);
+  const remaining = Math.max(0, list.length - displayed.length);
+  return {
+    displayed,
+    total: list.length,
+    remaining,
+    hasMore: remaining > 0,
+  };
+}

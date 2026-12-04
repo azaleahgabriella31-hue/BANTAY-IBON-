@@ -5,6 +5,7 @@ import { openModal, closeModal } from '../../shared/js/components/modal.js';
 import { showToast } from '../../shared/js/components/toast.js';
 
 let laws = [];
+let searchTerm = '';
 
 mountAdminShell('laws-management', async (mainEl) => {
   await loadAndRender(mainEl);
@@ -14,31 +15,64 @@ async function loadAndRender(mainEl) {
   mainEl.innerHTML = '<div class="skeleton-card" style="height:240px;"></div>';
   const { data, error } = await adminListTable('wildlife_laws', 'created_at', true);
   laws = data || [];
+  const publishedCount = laws.filter((l) => l.is_published).length;
 
   mainEl.innerHTML = `
-    <div class="admin-header">
-      <div>
-        <p class="eyebrow">Legal Reference Archive</p>
+    <header class="admin-header">
+      <div class="admin-header__titles">
         <h1>Wildlife Laws Management</h1>
+        <p class="admin-header__subtitle">
+          Catalog Philippine wildlife statutes, Republic Acts, effective dates, and official legal source links.
+        </p>
+        <div class="admin-meta-summary tabular-nums">
+          <span>${laws.length} total statutes</span>
+          <span aria-hidden="true">·</span>
+          <span>${publishedCount} published</span>
+        </div>
       </div>
-      <button type="button" id="add-law-btn" class="btn btn-primary btn-sm">+ Add Law</button>
-    </div>
+      <div class="admin-header__actions">
+        <button type="button" id="add-law-btn" class="btn btn-primary btn-sm">+ Add Law</button>
+      </div>
+    </header>
 
     ${error ? `<div class="form-error" style="margin-bottom:16px;">${escapeHtml(error)}</div>` : ''}
+
+    <div class="admin-toolbar">
+      <div class="admin-toolbar__search">
+        <input
+          type="search"
+          id="laws-search-input"
+          class="form-control"
+          placeholder="Search statutes by Republic Act number or title..."
+          aria-label="Search wildlife laws"
+          value="${escapeHtml(searchTerm)}"
+        />
+      </div>
+    </div>
 
     <div id="laws-table-host"></div>
   `;
 
   document.getElementById('add-law-btn')?.addEventListener('click', () => openLawModal(null, mainEl));
+  document.getElementById('laws-search-input')?.addEventListener('input', (e) => {
+    searchTerm = e.target.value.trim().toLowerCase();
+    renderTable(mainEl);
+  });
   renderTable(mainEl);
 }
 
 function renderTable(mainEl) {
   const host = document.getElementById('laws-table-host');
-  if (laws.length === 0) {
+  const filtered = laws.filter((law) => {
+    if (!searchTerm) return true;
+    const hay = `${law.title || ''} ${law.republic_act_number || ''} ${law.summary || ''}`.toLowerCase();
+    return hay.includes(searchTerm);
+  });
+
+  if (filtered.length === 0) {
     host.innerHTML = `
       <div class="empty-state">
-        <h2 class="empty-state__title">No Wildlife Laws Recorded</h2>
+        <h2 class="empty-state__title">${laws.length === 0 ? 'No Wildlife Laws Recorded' : 'No Matching Statutes'}</h2>
         <p class="empty-state__desc">Add Philippine wildlife statutes (such as RA 9147) and official source links to Supabase.</p>
       </div>
     `;
@@ -57,27 +91,27 @@ function renderTable(mainEl) {
           </tr>
         </thead>
         <tbody>
-          ${laws
+          ${filtered
             .map(
               (law) => `
             <tr>
               <td>
-                ${law.republic_act_number ? `<div class="form-hint" style="font-weight:600; color:var(--sage);">${escapeHtml(law.republic_act_number)}</div>` : ''}
-                <div style="font-weight:600;">${escapeHtml(law.title)}</div>
+                ${law.republic_act_number ? `<div class="form-hint" style="font-weight:600; color:var(--adm-emerald-ink);">${escapeHtml(law.republic_act_number)}</div>` : ''}
+                <div style="font-weight:600; color:var(--adm-ivory);">${escapeHtml(law.title)}</div>
               </td>
-              <td>${escapeHtml(law.effective_date || '—')}</td>
+              <td class="tabular-nums">${escapeHtml(law.effective_date || '—')}</td>
               <td>
                 <span class="status-label ${law.is_published ? 'status-label--lc' : 'status-label--neutral'}">
                   ${law.is_published ? 'Published' : 'Draft'}
                 </span>
               </td>
               <td>
-                <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                  <button type="button" class="btn btn-sm btn-ghost" data-edit-law="${escapeHtml(law.id)}">Edit</button>
-                  <button type="button" class="btn btn-sm btn-secondary" data-pub-law="${escapeHtml(law.id)}">
+                <div class="table-actions">
+                  <button type="button" class="btn btn-sm btn-ghost" data-edit-law="${escapeHtml(law.id)}" aria-label="Edit ${escapeHtml(law.title)}">Edit</button>
+                  <button type="button" class="btn btn-sm btn-secondary" data-pub-law="${escapeHtml(law.id)}" aria-label="${law.is_published ? 'Unpublish' : 'Publish'} ${escapeHtml(law.title)}">
                     ${law.is_published ? 'Unpublish' : 'Publish'}
                   </button>
-                  <button type="button" class="btn btn-sm btn-danger" data-del-law="${escapeHtml(law.id)}">Delete</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-del-law="${escapeHtml(law.id)}" aria-label="Delete ${escapeHtml(law.title)}">Delete</button>
                 </div>
               </td>
             </tr>

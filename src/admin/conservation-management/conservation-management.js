@@ -13,6 +13,7 @@ import { showToast } from '../../shared/js/components/toast.js';
 
 let rows = [];
 let categoryFilter = 'all';
+let searchTerm = '';
 
 mountAdminShell('conservation-management', async (mainEl) => {
   await loadAndRender(mainEl);
@@ -24,20 +25,42 @@ async function loadAndRender(mainEl) {
   rows = data || [];
 
   const categories = ['all', ...new Set(rows.map((r) => r.category).filter(Boolean))];
+  const publishedCount = rows.filter((r) => r.is_published).length;
 
   mainEl.innerHTML = `
-    <div class="admin-header">
-      <div>
-        <p class="eyebrow">Educational Resources</p>
+    <header class="admin-header">
+      <div class="admin-header__titles">
         <h1>Conservation Resource Management</h1>
+        <p class="admin-header__subtitle">
+          Maintain habitat restoration guides, ecological briefings, and verified external conservation references.
+        </p>
+        <div class="admin-meta-summary tabular-nums">
+          <span>${rows.length} total resources</span>
+          <span aria-hidden="true">·</span>
+          <span>${publishedCount} published</span>
+          <span aria-hidden="true">·</span>
+          <span>${Math.max(0, categories.length - 1)} categor${categories.length - 1 === 1 ? 'y' : 'ies'}</span>
+        </div>
       </div>
-      <button type="button" id="add-cons-btn" class="btn btn-primary btn-sm">+ Add Resource</button>
-    </div>
+      <div class="admin-header__actions">
+        <button type="button" id="add-cons-btn" class="btn btn-primary btn-sm">+ Add Resource</button>
+      </div>
+    </header>
 
     ${error ? `<div class="form-error" style="margin-bottom:16px;">${escapeHtml(error)}</div>` : ''}
 
     <div class="admin-toolbar">
-      <select id="cons-cat-filter" class="form-control" style="width:auto; min-width:200px;">
+      <div class="admin-toolbar__search">
+        <input
+          type="search"
+          id="cons-search-input"
+          class="form-control"
+          placeholder="Search conservation guides by title or summary..."
+          aria-label="Search conservation resources"
+          value="${escapeHtml(searchTerm)}"
+        />
+      </div>
+      <select id="cons-cat-filter" class="form-control" style="width:auto; min-width:210px;" aria-label="Filter by category">
         ${categories
           .map(
             (cat) => `<option value="${escapeHtml(cat)}" ${categoryFilter === cat ? 'selected' : ''}>${cat === 'all' ? 'All Categories' : escapeHtml(cat)}</option>`
@@ -50,6 +73,10 @@ async function loadAndRender(mainEl) {
   `;
 
   document.getElementById('add-cons-btn')?.addEventListener('click', () => openResourceModal(null, mainEl));
+  document.getElementById('cons-search-input')?.addEventListener('input', (e) => {
+    searchTerm = e.target.value.trim().toLowerCase();
+    renderTable(mainEl);
+  });
   document.getElementById('cons-cat-filter')?.addEventListener('change', (e) => {
     categoryFilter = e.target.value;
     renderTable(mainEl);
@@ -60,7 +87,14 @@ async function loadAndRender(mainEl) {
 
 function renderTable(mainEl) {
   const host = document.getElementById('cons-table-host');
-  const filtered = categoryFilter === 'all' ? rows : rows.filter((r) => r.category === categoryFilter);
+  const filtered = rows.filter((r) => {
+    if (categoryFilter !== 'all' && r.category !== categoryFilter) return false;
+    if (searchTerm) {
+      const hay = `${r.title || ''} ${r.summary || ''} ${r.category || ''}`.toLowerCase();
+      if (!hay.includes(searchTerm)) return false;
+    }
+    return true;
+  });
 
   if (filtered.length === 0) {
     host.innerHTML = `
@@ -77,7 +111,7 @@ function renderTable(mainEl) {
       <table class="atlas-table">
         <thead>
           <tr>
-            <th>Category &amp; Sort</th>
+            <th>Category &amp; Order</th>
             <th>Title &amp; Summary</th>
             <th>Status</th>
             <th>Actions</th>
@@ -89,16 +123,16 @@ function renderTable(mainEl) {
               (r) => `
             <tr>
               <td>
-                <div style="font-weight:600;">${escapeHtml(r.category || 'General')}</div>
-                <div class="form-hint tabular-nums">Order: ${escapeHtml(String(r.sort_order ?? 1))}</div>
+                <div style="font-weight:600; color:var(--adm-ivory);">${escapeHtml(r.category || 'General')}</div>
+                <div class="form-hint tabular-nums">Order ${escapeHtml(String(r.sort_order ?? 1))}</div>
               </td>
               <td>
-                <div style="font-weight:600;">${escapeHtml(r.title)}</div>
+                <div style="font-weight:600; color:var(--adm-ivory);">${escapeHtml(r.title)}</div>
                 ${r.summary ? `<div class="form-hint">${escapeHtml(r.summary.slice(0, 110))}</div>` : ''}
                 ${(() => {
                   const refCheck = validateExternalHttpUrl(r.external_website_url || r.reference_url || '');
                   return refCheck.valid && refCheck.url
-                    ? `<div style="margin-top:4px;"><a href="${escapeHtml(refCheck.url)}" target="_blank" rel="noopener noreferrer" class="form-hint" style="color:var(--brand-secondary); text-decoration:underline;">External Reference &#8599;</a></div>`
+                    ? `<div style="margin-top:4px;"><a href="${escapeHtml(refCheck.url)}" target="_blank" rel="noopener noreferrer" class="form-hint" style="color:var(--adm-emerald-ink); text-decoration:underline;">External Reference &#8599;</a></div>`
                     : '';
                 })()}
               </td>
@@ -108,12 +142,12 @@ function renderTable(mainEl) {
                 </span>
               </td>
               <td>
-                <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                  <button type="button" class="btn btn-sm btn-ghost" data-edit-cons="${escapeHtml(r.id)}">Edit</button>
-                  <button type="button" class="btn btn-sm btn-secondary" data-pub-cons="${escapeHtml(r.id)}">
+                <div class="table-actions">
+                  <button type="button" class="btn btn-sm btn-ghost" data-edit-cons="${escapeHtml(r.id)}" aria-label="Edit ${escapeHtml(r.title)}">Edit</button>
+                  <button type="button" class="btn btn-sm btn-secondary" data-pub-cons="${escapeHtml(r.id)}" aria-label="${r.is_published ? 'Unpublish' : 'Publish'} ${escapeHtml(r.title)}">
                     ${r.is_published ? 'Unpublish' : 'Publish'}
                   </button>
-                  <button type="button" class="btn btn-sm btn-danger" data-del-cons="${escapeHtml(r.id)}">Delete</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-del-cons="${escapeHtml(r.id)}" aria-label="Delete ${escapeHtml(r.title)}">Delete</button>
                 </div>
               </td>
             </tr>
@@ -187,7 +221,7 @@ function openResourceModal(existing, mainEl) {
     title: existing ? 'Edit Conservation Resource' : 'Add Conservation Resource',
     bodyHtml: `
       <form id="cons-crud-form" style="display:flex; flex-direction:column; gap:14px;">
-        <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px;">
+        <div class="cons-form-grid">
           <div class="form-group">
             <label class="form-label" for="cons-category">Category *</label>
             <input id="cons-category" class="form-control" required value="${escapeHtml(existing?.category || '')}" placeholder="e.g., Habitat Restoration" />
@@ -219,7 +253,7 @@ function openResourceModal(existing, mainEl) {
 
         <div class="form-group">
           <label class="form-label" for="cons-image">Optional Image (bird-images)</label>
-          ${currentImg ? `<img src="${escapeHtml(currentImg)}" alt="Current resource image" style="width:120px; height:80px; object-fit:cover; border-radius:4px; margin-bottom:6px;" referrerpolicy="no-referrer" />` : ''}
+          ${currentImg ? `<img src="${escapeHtml(currentImg)}" alt="Current resource image" style="width:120px; height:80px; object-fit:cover; border-radius:8px; border:1px solid var(--adm-border); margin-bottom:6px;" referrerpolicy="no-referrer" />` : ''}
           <input id="cons-image" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" style="padding:7px;" />
           ${imagePath ? '<label style="font-size:0.82rem; margin-top:4px;"><input type="checkbox" id="cons-clear-img" /> Remove existing image</label>' : ''}
         </div>

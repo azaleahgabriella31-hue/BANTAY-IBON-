@@ -17,21 +17,40 @@ async function loadAndRender(mainEl) {
   const { data, error } = await adminListTable('emergency_contacts', 'organization', true);
   contacts = data || [];
   const regions = ['all', ...new Set(contacts.map((c) => c.region).filter(Boolean))];
+  const verifiedCount = contacts.filter((c) => c.is_verified !== false).length;
 
   mainEl.innerHTML = `
-    <div class="admin-header">
-      <div>
-        <p class="eyebrow">Reporting &amp; Rescue Directory</p>
+    <header class="admin-header">
+      <div class="admin-header__titles">
         <h1>Emergency Contact Management</h1>
+        <p class="admin-header__subtitle">
+          Maintain verified DENR regional hotlines, wildlife rescue centers, and conservation reporting channels.
+        </p>
+        <div class="admin-meta-summary tabular-nums">
+          <span>${contacts.length} total contacts</span>
+          <span aria-hidden="true">·</span>
+          <span>${verifiedCount} verified authorities</span>
+        </div>
       </div>
-      <button type="button" id="add-contact-btn" class="btn btn-primary btn-sm">+ Add Contact</button>
-    </div>
+      <div class="admin-header__actions">
+        <button type="button" id="add-contact-btn" class="btn btn-primary btn-sm">+ Add Contact</button>
+      </div>
+    </header>
 
     ${error ? `<div class="form-error" style="margin-bottom:16px;">${escapeHtml(error)}</div>` : ''}
 
     <div class="admin-toolbar">
-      <input type="search" id="contacts-search" class="form-control" style="flex:1 1 240px;" placeholder="Search organization, phone, or email..." value="${escapeHtml(searchTerm)}" />
-      <select id="contacts-region" class="form-control" style="width:auto; min-width:180px;">
+      <div class="admin-toolbar__search">
+        <input
+          type="search"
+          id="contacts-search"
+          class="form-control"
+          placeholder="Search organization, phone, or email..."
+          aria-label="Search emergency contacts"
+          value="${escapeHtml(searchTerm)}"
+        />
+      </div>
+      <select id="contacts-region" class="form-control" style="width:auto; min-width:190px;" aria-label="Filter by region">
         ${regions
           .map(
             (reg) => `<option value="${escapeHtml(reg)}" ${regionFilter === reg ? 'selected' : ''}>${reg === 'all' ? 'All Regions' : escapeHtml(reg)}</option>`
@@ -95,12 +114,12 @@ function renderTable(mainEl) {
               (c) => `
             <tr>
               <td>
-                <div style="font-weight:600;">${escapeHtml(c.organization)}</div>
-                ${c.is_verified !== false ? '<span class="form-hint">Verified authority</span>' : '<span class="form-hint">Informational</span>'}
+                <div style="font-weight:600; color:var(--adm-ivory);">${escapeHtml(c.organization)}</div>
+                <span class="form-hint">${c.is_verified !== false ? 'Verified authority' : 'Informational'}</span>
               </td>
               <td>${escapeHtml(c.region || 'National')}</td>
               <td>
-                ${c.phone ? `<div class="tabular-nums">${escapeHtml(c.phone)}</div>` : ''}
+                ${c.phone ? `<div class="tabular-nums" style="color:var(--adm-ivory);">${escapeHtml(c.phone)}</div>` : ''}
                 ${c.email ? `<div class="form-hint">${escapeHtml(c.email)}</div>` : ''}
               </td>
               <td>
@@ -109,12 +128,12 @@ function renderTable(mainEl) {
                 </span>
               </td>
               <td>
-                <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                  <button type="button" class="btn btn-sm btn-ghost" data-edit-contact="${escapeHtml(c.id)}">Edit</button>
-                  <button type="button" class="btn btn-sm btn-secondary" data-pub-contact="${escapeHtml(c.id)}">
+                <div class="table-actions">
+                  <button type="button" class="btn btn-sm btn-ghost" data-edit-contact="${escapeHtml(c.id)}" aria-label="Edit ${escapeHtml(c.organization)}">Edit</button>
+                  <button type="button" class="btn btn-sm btn-secondary" data-pub-contact="${escapeHtml(c.id)}" aria-label="${c.is_published ? 'Unpublish' : 'Publish'} ${escapeHtml(c.organization)}">
                     ${c.is_published ? 'Unpublish' : 'Publish'}
                   </button>
-                  <button type="button" class="btn btn-sm btn-danger" data-del-contact="${escapeHtml(c.id)}">Delete</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-del-contact="${escapeHtml(c.id)}" aria-label="Delete ${escapeHtml(c.organization)}">Delete</button>
                 </div>
               </td>
             </tr>
@@ -204,6 +223,10 @@ function openContactModal(existing, mainEl) {
           <label class="form-label" for="ct-website">Official Website URL</label>
           <input id="ct-website" type="url" class="form-control" placeholder="https://..." value="${escapeHtml(existing?.website || '')}" />
         </div>
+        <div class="form-group">
+          <label class="form-label" for="ct-social">Social Media External Link</label>
+          <input id="ct-social" type="url" class="form-control" placeholder="https://facebook.com/..." value="${escapeHtml(existing?.social_media || '')}" />
+        </div>
         <div class="form-group contact-form-full">
           <label class="form-label" for="ct-address">Address</label>
           <input id="ct-address" class="form-control" value="${escapeHtml(existing?.address || '')}" />
@@ -242,14 +265,20 @@ function openContactModal(existing, mainEl) {
     const phone = document.getElementById('ct-phone').value.trim();
     const email = document.getElementById('ct-email').value.trim();
     const website = document.getElementById('ct-website').value.trim();
+    const socialMedia = document.getElementById('ct-social').value.trim();
 
-    if (!phone && !email && !website) {
-      errEl.textContent = 'Provide at least one contact method (phone number, email, or official website).';
+    if (!phone && !email && !website && !socialMedia) {
+      errEl.textContent = 'Provide at least one contact method (phone number, email, official website, or social media link).';
       errEl.style.display = 'block';
       return;
     }
     if (website && !sanitizeUrl(website)) {
       errEl.textContent = 'Official Website URL must begin with http:// or https://.';
+      errEl.style.display = 'block';
+      return;
+    }
+    if (socialMedia && !sanitizeUrl(socialMedia)) {
+      errEl.textContent = 'Social Media URL must begin with http:// or https://.';
       errEl.style.display = 'block';
       return;
     }
@@ -264,6 +293,7 @@ function openContactModal(existing, mainEl) {
         phone: phone || null,
         email: email || null,
         website: website || null,
+        social_media: socialMedia || null,
         address: document.getElementById('ct-address').value.trim() || null,
         description: document.getElementById('ct-desc').value.trim() || null,
         is_verified: document.getElementById('ct-verified').checked,

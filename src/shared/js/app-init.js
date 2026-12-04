@@ -6,6 +6,9 @@ import { initFloatingAiWidget } from './components/ai-chat-widget.js';
 import { initScrollReveal } from './utils/scroll-reveal.js';
 
 export async function initPublicPage({ pageKey = 'home', enableWidget = true, speciesContext = null } = {}) {
+  if (pageKey === 'quiz-session' || window.location.pathname.includes('quiz-session')) {
+    enableWidget = false;
+  }
   initTheme();
   const authContext = await renderNavbar(pageKey);
   renderFooter();

@@ -234,6 +234,7 @@ CREATE TABLE IF NOT EXISTS public.emergency_contacts (
   phone text,
   email text,
   website text,
+  social_media text,
   address text,
   description text,
   is_verified boolean NOT NULL DEFAULT true,

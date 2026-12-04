@@ -1,48 +1,26 @@
 /* Species Management Admin Styles */
 
-.admin-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 24px;
-}
-
-.admin-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.admin-toolbar__search {
-  flex: 1 1 260px;
-}
-
 .species-thumb {
-  width: 56px;
-  height: 42px;
-  border-radius: var(--radius-sm);
+  width: 64px;
+  height: 48px;
+  border-radius: 8px;
   object-fit: cover;
-  border: 1px solid var(--line);
-  background: var(--chip);
+  border: 1px solid var(--adm-border);
+  background: var(--adm-surface);
+  display: block;
 }
 
 .species-thumb-empty {
-  width: 56px;
-  height: 42px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--chip);
+  width: 64px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-surface);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.72rem;
-  color: var(--muted);
+  color: var(--adm-sage-gray);
 }
 
 .species-form-grid {
@@ -55,25 +33,47 @@
   grid-column: 1 / -1;
 }
 
+.species-spec-guide {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  font-size: 0.83rem;
+  color: var(--adm-ivory-muted);
+}
+
 .species-image-preview {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
+  padding: 14px;
+  border: 1px solid var(--adm-border);
+  border-radius: 10px;
+  background: var(--adm-bg);
 }
 
 .species-image-preview img {
   width: 96px;
   height: 72px;
   object-fit: cover;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
+  border: 1px solid var(--adm-border);
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 @media (max-width: 640px) {
   .species-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .species-image-preview {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

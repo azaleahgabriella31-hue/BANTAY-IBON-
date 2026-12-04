@@ -27,6 +27,11 @@ import {
   formatBirdIdentificationMarkdown,
   buildQuizSummaryData,
   deriveConversationTopicTitle,
+  formatJournalStatusLabel,
+  buildProfileViewModel,
+  filterQuizAttemptsByDifficulty,
+  formatQuizAttemptDate,
+  computeCollectionsPreview,
 } from './pure-logic.js';
 import { normalizeTheme } from '../services/theme-service.js';
 
@@ -523,4 +528,71 @@ test('deriveConversationTopicTitle generates concise titles based on overall con
   assert.equal(deriveConversationTopicTitle('', 'Custom Fallback'), 'Custom Fallback');
 });
 
+test('formatJournalStatusLabel and buildProfileViewModel compute consistent profile metrics', () => {
+  assert.equal(formatJournalStatusLabel('user_confirmed'), 'Confirmed');
+  assert.equal(formatJournalStatusLabel('ai_suggested'), 'AI Suggested');
+  assert.equal(formatJournalStatusLabel('unidentified'), 'Unidentified');
+  assert.equal(formatJournalStatusLabel(''), 'Unidentified');
 
+  const vm = buildProfileViewModel({
+    user: {
+      email: 'birder@example.com',
+      created_at: '2026-02-15T08:00:00Z',
+      user_metadata: { full_name: 'Juan Dela Cruz' },
+    },
+    profile: { full_name: 'Maria Clara' },
+    attempts: [
+      { difficulty: 'easy', total_questions: 10, correct_answers: 8, created_at: '2026-03-01T10:00:00Z' },
+      { difficulty: 'hard', total_questions: 10, correct_answers: 10, created_at: '2026-03-02T10:00:00Z' },
+    ],
+    favorites: [{ id: 'f1' }, { id: 'f2' }, { id: 'f3' }],
+    journalEntries: [{ id: 'j1' }, { id: 'j2' }],
+  });
+
+  assert.equal(vm.fullName, 'Maria Clara');
+  assert.equal(vm.email, 'birder@example.com');
+  assert.equal(vm.initials, 'MC');
+  assert.equal(vm.favoritesCount, 3);
+  assert.equal(vm.journalCount, 2);
+  assert.equal(vm.stats.totalAttempts, 2);
+  assert.equal(vm.stats.averageScore, 90);
+  assert.equal(vm.stats.highestScore, 100);
+  assert.ok(vm.joinedDate.includes('2026'));
+
+  const fallbackVm = buildProfileViewModel({});
+  assert.equal(fallbackVm.fullName, 'Bantay Ibon Learner');
+  assert.equal(fallbackVm.initials, 'BI');
+  assert.equal(fallbackVm.joinedDate, 'Unavailable');
+  assert.equal(fallbackVm.favoritesCount, 0);
+  assert.equal(fallbackVm.journalCount, 0);
+});
+
+test('filterQuizAttemptsByDifficulty, formatQuizAttemptDate, and computeCollectionsPreview function accurately', () => {
+  const attempts = [
+    { id: '1', difficulty: 'easy', score: 10 },
+    { id: '2', difficulty: 'hard', score: 9 },
+    { id: '3', difficulty: 'medium', score: 8 },
+    { id: '4', difficulty: 'hard', score: 10 },
+  ];
+
+  assert.equal(filterQuizAttemptsByDifficulty(attempts, 'all').length, 4);
+  assert.equal(filterQuizAttemptsByDifficulty(attempts, 'hard').length, 2);
+  assert.equal(filterQuizAttemptsByDifficulty(attempts, 'easy').length, 1);
+  assert.equal(filterQuizAttemptsByDifficulty(attempts, 'medium').length, 1);
+  assert.equal(filterQuizAttemptsByDifficulty(attempts, 'unknown').length, 0);
+
+  const formatted = formatQuizAttemptDate('2026-12-03T09:00:00Z');
+  assert.equal(formatted, '03/12/2026');
+  assert.equal(formatQuizAttemptDate(''), 'Unavailable');
+
+  const preview = computeCollectionsPreview(['s1', 's2', 's3', 's4', 's5', 's6', 's7'], 4);
+  assert.equal(preview.displayed.length, 4);
+  assert.equal(preview.total, 7);
+  assert.equal(preview.remaining, 3);
+  assert.equal(preview.hasMore, true);
+
+  const smallPreview = computeCollectionsPreview(['s1', 's2'], 4);
+  assert.equal(smallPreview.displayed.length, 2);
+  assert.equal(smallPreview.remaining, 0);
+  assert.equal(smallPreview.hasMore, false);
+});

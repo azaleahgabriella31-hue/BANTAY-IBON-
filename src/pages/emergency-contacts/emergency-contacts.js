@@ -66,6 +66,7 @@ function renderContacts() {
   grid.innerHTML = items
     .map((c) => {
       const safeSite = sanitizeUrl(c.website);
+      const safeSocial = sanitizeUrl(c.social_media);
       const isVerified = c.is_verified !== false;
       const phoneValue = c.phone || c.phone_number || '';
       const phoneDigits = phoneValue ? String(phoneValue).replace(/[^+\d]/g, '') : '';
@@ -112,9 +113,10 @@ function renderContacts() {
           <div class="contact-card-divider" aria-hidden="true"></div>
 
           <div class="contact-card__actions">
-            ${phoneDigits ? `<a href="tel:${escapeHtml(phoneDigits)}" class="btn btn-primary">Call Hotline</a>` : ''}
-            ${c.email ? `<a href="mailto:${escapeHtml(c.email)}" class="btn btn-secondary">Send Email</a>` : ''}
+            ${phoneDigits ? `<a href="tel:${escapeHtml(phoneDigits)}" class="btn btn-sm btn-primary">Call</a>` : ''}
+            ${c.email ? `<a href="mailto:${escapeHtml(c.email)}" class="btn btn-sm btn-secondary">Email</a>` : ''}
             ${safeSite ? `<a href="${escapeHtml(safeSite)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Official Website &nearr;</a>` : ''}
+            ${safeSocial ? `<a href="${escapeHtml(safeSocial)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Social Media &nearr;</a>` : ''}
           </div>
         </article>
       `;

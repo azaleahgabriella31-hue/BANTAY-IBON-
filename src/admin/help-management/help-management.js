@@ -11,8 +11,11 @@ const ARTICLE_TYPES = [
   { value: 'privacy', label: 'Privacy Notice' },
 ];
 
+const ARTICLE_TYPE_LABELS = Object.fromEntries(ARTICLE_TYPES.map((t) => [t.value, t.label]));
+
 let articles = [];
 let typeFilter = 'all';
+let searchTerm = '';
 
 mountAdminShell('help-management', async (mainEl) => {
   await loadAndRender(mainEl);
@@ -22,20 +25,40 @@ async function loadAndRender(mainEl) {
   mainEl.innerHTML = '<div class="skeleton-card" style="height:240px;"></div>';
   const { data, error } = await adminListTable('help_articles', 'sort_order', true);
   articles = data || [];
+  const publishedCount = articles.filter((a) => a.is_published).length;
 
   mainEl.innerHTML = `
-    <div class="admin-header">
-      <div>
-        <p class="eyebrow">Documentation &amp; Policies</p>
+    <header class="admin-header">
+      <div class="admin-header__titles">
         <h1>Help Center Management</h1>
+        <p class="admin-header__subtitle">
+          Maintain FAQs, field-guide usage notes, Terms &amp; Conditions, and Privacy Notices shown across Bantay Ibon.
+        </p>
+        <div class="admin-meta-summary tabular-nums">
+          <span>${articles.length} total articles</span>
+          <span aria-hidden="true">·</span>
+          <span>${publishedCount} published</span>
+        </div>
       </div>
-      <button type="button" id="add-help-btn" class="btn btn-primary btn-sm">+ Add Article</button>
-    </div>
+      <div class="admin-header__actions">
+        <button type="button" id="add-help-btn" class="btn btn-primary btn-sm">+ Add Article</button>
+      </div>
+    </header>
 
     ${error ? `<div class="form-error" style="margin-bottom:16px;">${escapeHtml(error)}</div>` : ''}
 
     <div class="admin-toolbar">
-      <select id="help-type-filter" class="form-control" style="width:auto; min-width:200px;">
+      <div class="admin-toolbar__search">
+        <input
+          type="search"
+          id="help-search-input"
+          class="form-control"
+          placeholder="Search help articles by title, category, or keyword..."
+          aria-label="Search help center articles"
+          value="${escapeHtml(searchTerm)}"
+        />
+      </div>
+      <select id="help-type-filter" class="form-control" style="width:auto; min-width:200px;" aria-label="Filter by article type">
         <option value="all" ${typeFilter === 'all' ? 'selected' : ''}>All Article Types</option>
         ${ARTICLE_TYPES.map(
           (t) => `<option value="${t.value}" ${typeFilter === t.value ? 'selected' : ''}>${escapeHtml(t.label)}</option>`
@@ -47,6 +70,10 @@ async function loadAndRender(mainEl) {
   `;
 
   document.getElementById('add-help-btn')?.addEventListener('click', () => openHelpModal(null, mainEl));
+  document.getElementById('help-search-input')?.addEventListener('input', (e) => {
+    searchTerm = e.target.value.trim().toLowerCase();
+    renderTable(mainEl);
+  });
   document.getElementById('help-type-filter')?.addEventListener('change', (e) => {
     typeFilter = e.target.value;
     renderTable(mainEl);
@@ -57,15 +84,21 @@ async function loadAndRender(mainEl) {
 
 function renderTable(mainEl) {
   const host = document.getElementById('help-table-host');
-  const filtered =
-    typeFilter === 'all'
-      ? articles
-      : articles.filter((a) => String(a.article_type || 'faq').toLowerCase() === typeFilter);
+  if (!host) return;
+
+  const filtered = articles.filter((a) => {
+    if (typeFilter !== 'all' && String(a.article_type || 'faq').toLowerCase() !== typeFilter) return false;
+    if (searchTerm) {
+      const hay = `${a.title || ''} ${a.category || ''} ${a.content || ''}`.toLowerCase();
+      if (!hay.includes(searchTerm)) return false;
+    }
+    return true;
+  });
 
   if (filtered.length === 0) {
     host.innerHTML = `
       <div class="empty-state">
-        <h2 class="empty-state__title">No Help Center Articles Found</h2>
+        <h2 class="empty-state__title">${articles.length === 0 ? 'No Help Center Articles Found' : 'No Matching Articles'}</h2>
         <p class="empty-state__desc">Add FAQs, usage guides, Terms &amp; Conditions, or Privacy articles to Supabase.</p>
       </div>
     `;
@@ -86,32 +119,36 @@ function renderTable(mainEl) {
         </thead>
         <tbody>
           ${filtered
-            .map(
-              (a) => `
-            <tr>
-              <td class="tabular-nums">${escapeHtml(String(a.sort_order ?? 1))}</td>
-              <td>
-                <div style="font-weight:600;">${escapeHtml(a.title)}</div>
-                ${a.category ? `<div class="form-hint">${escapeHtml(a.category)}</div>` : ''}
-              </td>
-              <td style="text-transform:uppercase; font-size:0.82rem; font-weight:600;">${escapeHtml(a.article_type || 'faq')}</td>
-              <td>
-                <span class="status-label ${a.is_published ? 'status-label--lc' : 'status-label--neutral'}">
-                  ${a.is_published ? 'Published' : 'Draft'}
-                </span>
-              </td>
-              <td>
-                <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                  <button type="button" class="btn btn-sm btn-ghost" data-edit-help="${escapeHtml(a.id)}">Edit</button>
-                  <button type="button" class="btn btn-sm btn-secondary" data-pub-help="${escapeHtml(a.id)}">
-                    ${a.is_published ? 'Unpublish' : 'Publish'}
-                  </button>
-                  <button type="button" class="btn btn-sm btn-danger" data-del-help="${escapeHtml(a.id)}">Delete</button>
-                </div>
-              </td>
-            </tr>
-          `
-            )
+            .map((a) => {
+              const typeKey = String(a.article_type || 'faq').toLowerCase();
+              const typeLabel = ARTICLE_TYPE_LABELS[typeKey] || typeKey.toUpperCase();
+              return `
+                <tr>
+                  <td class="tabular-nums">${escapeHtml(String(a.sort_order ?? 1))}</td>
+                  <td>
+                    <div style="font-weight:600; color:var(--adm-ivory);">${escapeHtml(a.title)}</div>
+                    ${a.category ? `<div class="form-hint">${escapeHtml(a.category)}</div>` : ''}
+                  </td>
+                  <td>
+                    <span class="status-label status-label--neutral">${escapeHtml(typeLabel)}</span>
+                  </td>
+                  <td>
+                    <span class="status-label ${a.is_published ? 'status-label--lc' : 'status-label--neutral'}">
+                      ${a.is_published ? 'Published' : 'Draft'}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="table-actions">
+                      <button type="button" class="btn btn-sm btn-ghost" data-edit-help="${escapeHtml(a.id)}" aria-label="Edit ${escapeHtml(a.title)}">Edit</button>
+                      <button type="button" class="btn btn-sm btn-secondary" data-pub-help="${escapeHtml(a.id)}" aria-label="${a.is_published ? 'Unpublish' : 'Publish'} ${escapeHtml(a.title)}">
+                        ${a.is_published ? 'Unpublish' : 'Publish'}
+                      </button>
+                      <button type="button" class="btn btn-sm btn-danger" data-del-help="${escapeHtml(a.id)}" aria-label="Delete ${escapeHtml(a.title)}">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
             .join('')}
         </tbody>
       </table>
@@ -180,7 +217,7 @@ function openHelpModal(existing, mainEl) {
           <label class="form-label" for="hp-title">Title *</label>
           <input id="hp-title" class="form-control" required value="${escapeHtml(existing?.title || '')}" />
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 110px; gap:12px;">
+        <div class="help-form-grid">
           <div class="form-group">
             <label class="form-label" for="hp-type">Article Type *</label>
             <select id="hp-type" class="form-control">

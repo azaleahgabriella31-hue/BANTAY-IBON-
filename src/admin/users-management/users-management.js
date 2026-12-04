@@ -1,5 +1,6 @@
 import { mountAdminShell } from '../admin-shell.js';
 import { escapeHtml, computeRegistrationAnalytics } from '../../shared/js/utils/pure-logic.js';
+import { formatAdminDateTime } from '../../shared/js/utils/admin-logic.js';
 import { adminListUsersAndAttempts } from '../../shared/js/services/admin-service.js';
 import { openModal } from '../../shared/js/components/modal.js';
 
@@ -18,25 +19,33 @@ mountAdminShell('users-management', async (mainEl) => {
   allAttempts = attempts || [];
 
   mainEl.innerHTML = `
-    <div class="admin-header">
-      <div>
-        <p class="eyebrow">Community &amp; Growth</p>
+    <header class="admin-header">
+      <div class="admin-header__titles">
         <h1>Users &amp; Registration Analytics</h1>
+        <p class="admin-header__subtitle">
+          Track registered learner growth, review registration trends by period, and inspect individual quiz participation histories.
+        </p>
       </div>
-    </div>
+    </header>
 
     ${error ? `<div class="form-error" style="margin-bottom:16px;">${escapeHtml(error)}</div>` : ''}
 
     <section id="users-kpi-host" class="kpi-strip" aria-label="Registration statistics"></section>
 
     <div class="admin-toolbar" style="margin-top:20px;">
-      <div class="form-group" style="flex:1 1 240px;">
+      <div class="form-group admin-toolbar__search">
         <label class="form-label" for="users-search">Search Users</label>
-        <input type="search" id="users-search" class="form-control" placeholder="Filter by full name or email address..." value="${escapeHtml(searchTerm)}" />
+        <input
+          type="search"
+          id="users-search"
+          class="form-control"
+          placeholder="Filter by full name or email address..."
+          value="${escapeHtml(searchTerm)}"
+        />
       </div>
       <div class="form-group">
         <label class="form-label" for="users-range">Registration Date Filter</label>
-        <select id="users-range" class="form-control">
+        <select id="users-range" class="form-control" style="min-width:190px;">
           <option value="all">All Registrations</option>
           <option value="today">Today</option>
           <option value="yesterday">Yesterday</option>
@@ -47,7 +56,7 @@ mountAdminShell('users-management', async (mainEl) => {
           <option value="custom">Custom Date Range</option>
         </select>
       </div>
-      <div id="custom-date-fields" style="display:none; gap:10px; align-items:flex-end;">
+      <div id="custom-date-fields" style="display:none; gap:10px; align-items:flex-end; flex-wrap:wrap;">
         <div class="form-group">
           <label class="form-label" for="users-start">Start Date</label>
           <input type="date" id="users-start" class="form-control" />
@@ -59,17 +68,17 @@ mountAdminShell('users-management', async (mainEl) => {
       </div>
     </div>
 
-    <section class="atlas-panel trend-panel" aria-label="Registration trend chart">
+    <section class="admin-panel trend-panel" aria-label="Registration trend chart">
       <div class="trend-panel__head">
         <div>
-          <h2 style="font-size:1.25rem;">Registration Trend</h2>
-          <p class="form-hint" id="trend-subtitle">Calculated directly from Supabase profile registration timestamps.</p>
+          <h2 class="admin-panel__title">Registration Trend</h2>
+          <p class="admin-panel__sub" id="trend-subtitle">Calculated directly from Supabase profile registration timestamps.</p>
         </div>
         <div class="filter-bar" role="group" aria-label="Trend reporting period">
           ${['daily', 'weekly', 'monthly', 'yearly']
             .map(
               (p) => `
-            <button type="button" class="filter-btn ${period === p ? 'is-active' : ''}" data-period="${p}" style="text-transform:capitalize;">
+            <button type="button" class="filter-btn ${period === p ? 'is-active' : ''}" data-period="${p}" aria-pressed="${period === p}" style="text-transform:capitalize;">
               ${p}
             </button>
           `
@@ -81,7 +90,10 @@ mountAdminShell('users-management', async (mainEl) => {
     </section>
 
     <section aria-label="Registered regular user accounts">
-      <h2 style="font-size:1.25rem; margin-bottom:14px;">Registered Users</h2>
+      <div class="users-section-head">
+        <h2 class="admin-panel__title">Registered Users</h2>
+        <span id="users-visible-count" class="form-hint tabular-nums"></span>
+      </div>
       <div id="users-table-host"></div>
     </section>
   `;
@@ -110,7 +122,11 @@ mountAdminShell('users-management', async (mainEl) => {
   document.querySelectorAll('[data-period]').forEach((btn) => {
     btn.addEventListener('click', () => {
       period = btn.getAttribute('data-period');
-      document.querySelectorAll('[data-period]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      document.querySelectorAll('[data-period]').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
       renderAnalyticsAndTable();
     });
   });
@@ -132,55 +148,57 @@ function renderAnalyticsAndTable() {
   });
 
   const kpiHost = document.getElementById('users-kpi-host');
-  kpiHost.innerHTML = `
-    <div class="kpi-card">
-      <div class="kpi-card__label">Total Regular Users</div>
-      <div class="kpi-card__value">${analytics.regularUsersCount}</div>
-      <div class="form-hint tabular-nums">All profiles: ${allProfiles.length}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-card__label">New Today</div>
-      <div class="kpi-card__value">${analytics.todayCount}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-card__label">Last 7 Days</div>
-      <div class="kpi-card__value">${analytics.weekCount}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-card__label">This Month</div>
-      <div class="kpi-card__value">${analytics.monthCount}</div>
-      <div class="form-hint tabular-nums">Matching filter: ${analytics.filteredCount}</div>
-    </div>
-  `;
+  if (kpiHost) {
+    kpiHost.innerHTML = `
+      <article class="kpi-card">
+        <div class="kpi-card__label">Total Regular Users</div>
+        <div class="kpi-card__value">${analytics.regularUsersCount}</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-card__label">New Today</div>
+        <div class="kpi-card__value">${analytics.todayCount}</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-card__label">Last 7 Days</div>
+        <div class="kpi-card__value">${analytics.weekCount}</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-card__label">This Month</div>
+        <div class="kpi-card__value">${analytics.monthCount}</div>
+      </article>
+    `;
+  }
 
   const trendHost = document.getElementById('users-trend-host');
-  if (analytics.series.length === 0) {
-    trendHost.innerHTML = `
-      <div class="empty-state" style="border:none; padding:24px;">
-        <p class="empty-state__desc">No regular user registrations match the selected date filter.</p>
-      </div>
-    `;
-  } else {
-    const visibleSeries = analytics.series.slice(-14);
-    const maxCount = Math.max(...visibleSeries.map((s) => s.count), 1);
-    trendHost.innerHTML = `
-      <div class="trend-chart" role="img" aria-label="User registrations per ${escapeHtml(period)} period">
-        ${visibleSeries
-          .map((point) => {
-            const heightPct = Math.max(8, Math.round((point.count / maxCount) * 100));
-            return `
-              <div class="trend-bar-col">
-                <div class="trend-bar-count">${point.count}</div>
-                <div class="trend-bar-track">
-                  <div class="trend-bar-fill" style="height:${heightPct}%;"></div>
+  if (trendHost) {
+    if (analytics.series.length === 0) {
+      trendHost.innerHTML = `
+        <div class="empty-state" style="padding:28px;">
+          <p class="empty-state__desc">No regular user registrations match the selected date filter.</p>
+        </div>
+      `;
+    } else {
+      const visibleSeries = analytics.series.slice(-14);
+      const maxCount = Math.max(...visibleSeries.map((s) => s.count), 1);
+      trendHost.innerHTML = `
+        <div class="trend-chart" role="img" aria-label="User registrations per ${escapeHtml(period)} period">
+          ${visibleSeries
+            .map((point) => {
+              const heightPct = Math.max(8, Math.round((point.count / maxCount) * 100));
+              return `
+                <div class="trend-bar-col">
+                  <div class="trend-bar-count">${point.count}</div>
+                  <div class="trend-bar-track">
+                    <div class="trend-bar-fill" style="height:${heightPct}%;"></div>
+                  </div>
+                  <div class="trend-bar-label">${escapeHtml(point.label)}</div>
                 </div>
-                <div class="trend-bar-label">${escapeHtml(point.label)}</div>
-              </div>
-            `;
-          })
-          .join('')}
-      </div>
-    `;
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+    }
   }
 
   const displayUsers = analytics.filteredUsers.filter((u) => {
@@ -189,7 +207,14 @@ function renderAnalyticsAndTable() {
     return hay.includes(searchTerm);
   });
 
+  const visibleCountEl = document.getElementById('users-visible-count');
+  if (visibleCountEl) {
+    visibleCountEl.textContent = `${displayUsers.length} account${displayUsers.length === 1 ? '' : 's'} shown`;
+  }
+
   const tableHost = document.getElementById('users-table-host');
+  if (!tableHost) return;
+
   if (displayUsers.length === 0) {
     tableHost.innerHTML = `
       <div class="empty-state">
@@ -222,15 +247,15 @@ function renderAnalyticsAndTable() {
           ${displayUsers
             .map((u) => {
               const userAttempts = attemptsByUser.get(u.id) || [];
-              const regDate = u.created_at ? new Date(u.created_at).toLocaleString() : 'Unavailable';
+              const displayName = u.full_name || 'Bantay Ibon Member';
               return `
                 <tr>
-                  <td style="font-weight:600;">${escapeHtml(u.full_name || 'Bantay Ibon Member')}</td>
+                  <td style="font-weight:600; color:var(--adm-ivory);">${escapeHtml(displayName)}</td>
                   <td>${escapeHtml(u.email || '—')}</td>
-                  <td class="tabular-nums">${escapeHtml(regDate)}</td>
+                  <td class="tabular-nums">${escapeHtml(formatAdminDateTime(u.created_at))}</td>
                   <td class="tabular-nums">${userAttempts.length}</td>
                   <td>
-                    <button type="button" class="btn btn-sm btn-ghost" data-view-user="${escapeHtml(u.id)}">View User</button>
+                    <button type="button" class="btn btn-sm btn-ghost" data-view-user="${escapeHtml(u.id)}" aria-label="View details for ${escapeHtml(displayName)}">View User</button>
                   </td>
                 </tr>
               `;
@@ -258,25 +283,25 @@ function openUserDetailsModal(user, userAttempts) {
         ? userAttempts
         : userAttempts.filter((a) => String(a.difficulty || '').toLowerCase() === modalDiffFilter);
 
-    const regDate = user.created_at ? new Date(user.created_at).toLocaleString() : 'Unavailable';
+    const regDate = formatAdminDateTime(user.created_at);
 
     return `
-      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin-bottom:18px;">
-        <div class="kpi-card">
-          <div class="kpi-card__label">Full Name</div>
-          <div style="font-weight:600; margin-top:4px;">${escapeHtml(user.full_name || 'Bantay Ibon Member')}</div>
+      <div class="user-summary-strip">
+        <div>
+          <div class="user-summary-item__label">Member Profile</div>
+          <div class="user-summary-item__val">${escapeHtml(user.full_name || 'Bantay Ibon Member')}</div>
           <div class="form-hint" style="margin-top:2px;">${escapeHtml(user.email || 'No email')}</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-card__label">Registered &amp; Activity</div>
-          <div style="font-weight:600; margin-top:4px;" class="tabular-nums">${userAttempts.length} quizzes attempted</div>
-          <div class="form-hint" style="margin-top:2px;">Joined: ${escapeHtml(regDate)}</div>
+        <div>
+          <div class="user-summary-item__label">Registration &amp; Activity</div>
+          <div class="user-summary-item__val tabular-nums">${userAttempts.length} quizzes attempted</div>
+          <div class="form-hint tabular-nums" style="margin-top:2px;">Joined ${escapeHtml(regDate)}</div>
         </div>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
-        <h4 class="font-serif" style="font-size:1.1rem;">Quiz Participation History</h4>
-        <select id="modal-user-diff" class="form-control" style="width:auto; min-height:34px; padding:4px 10px;">
+        <h4 class="font-serif" style="font-size:1.1rem; color:var(--adm-ivory);">Quiz Participation History</h4>
+        <select id="modal-user-diff" class="form-control" style="width:auto; min-height:34px; padding:4px 10px;" aria-label="Filter attempt history by difficulty">
           <option value="all" ${modalDiffFilter === 'all' ? 'selected' : ''}>All Difficulties</option>
           <option value="easy" ${modalDiffFilter === 'easy' ? 'selected' : ''}>Easy</option>
           <option value="medium" ${modalDiffFilter === 'medium' ? 'selected' : ''}>Medium</option>
@@ -304,11 +329,16 @@ function openUserDetailsModal(user, userAttempts) {
                       const totalQ = Number(a.total_questions || 0);
                       const correct = Number(a.correct_answers ?? a.score ?? 0);
                       const pct = totalQ > 0 ? Math.round((correct / totalQ) * 100) : Number(a.score || 0);
+                      const toneClass = pct >= 70 ? 'status-label--lc' : pct >= 40 ? 'status-label--vu' : 'status-label--cr';
                       return `
                         <tr>
                           <td style="text-transform:capitalize;">${escapeHtml(a.difficulty || 'easy')}</td>
-                          <td class="tabular-nums">${escapeHtml(String(correct))} / ${escapeHtml(String(totalQ || '-'))} (${pct}%)</td>
-                          <td class="tabular-nums">${escapeHtml(new Date(a.created_at).toLocaleString())}</td>
+                          <td>
+                            <span class="status-label ${toneClass} tabular-nums">
+                              ${escapeHtml(String(correct))} / ${escapeHtml(String(totalQ || '-'))} (${pct}%)
+                            </span>
+                          </td>
+                          <td class="tabular-nums">${escapeHtml(formatAdminDateTime(a.created_at))}</td>
                         </tr>
                       `;
                     })

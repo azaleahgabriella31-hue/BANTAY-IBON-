@@ -1,24 +1,5 @@
 /* Quiz Management Admin Styles */
 
-.admin-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 24px;
-}
-
-.admin-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
 .quiz-option-row {
   display: flex;
   align-items: center;
@@ -29,4 +10,22 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.quiz-modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .quiz-modal-grid {
+    grid-template-columns: 1fr;
+  }
 }
