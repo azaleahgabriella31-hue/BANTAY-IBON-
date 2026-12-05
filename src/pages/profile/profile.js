@@ -13,6 +13,7 @@ import { fetchUserFavorites } from '../../shared/js/services/favorites-service.j
 import { fetchJournalEntries } from '../../shared/js/services/bird-journal-service.js';
 import { resolveAvatarUrl, updateUserProfile, uploadUserAvatar } from '../../shared/js/services/profile-service.js';
 import { showToast } from '../../shared/js/components/toast.js';
+import { renderFileUploadControl, bindFileUploadControl } from '../../shared/js/components/file-upload.js';
 
 function renderAvatarContent(avatarUrl, fullName, initials) {
   if (avatarUrl) {
@@ -200,19 +201,13 @@ async function initProfilePage() {
 
                 <div class="field-group">
                   <label for="profile-avatar-input">Profile Image</label>
-                  <div class="file-input-wrap">
-                    <button type="button" class="file-btn" id="filePickerBtn">
-                      Choose file
-                    </button>
-                    <span id="fileNameLabel" class="file-label-text">No file chosen</span>
-                    <input
-                      id="profile-avatar-input"
-                      type="file"
-                      class="sr-only"
-                      accept=".jpg,.jpeg,.png,.webp"
-                      style="display:none;"
-                    />
-                  </div>
+                  ${renderFileUploadControl({
+                    id: 'profile-avatar-input',
+                    accept: '.jpg,.jpeg,.png,.webp',
+                    buttonLabel: 'Choose file',
+                    initialFileName: 'No file chosen',
+                    ariaLabel: 'Upload profile image',
+                  })}
                   <p class="helper-hint">JPG, PNG, or WEBP up to 2 MB.</p>
                 </div>
               </div>
@@ -516,53 +511,46 @@ async function initProfilePage() {
   const errEl = document.getElementById('profile-form-error');
   const avatarInput = document.getElementById('profile-avatar-input');
   const avatarBox = document.getElementById('profile-avatar-box');
-  const fileNameLabel = document.getElementById('fileNameLabel');
-  const filePickerBtn = document.getElementById('filePickerBtn');
 
   let currentAvatarUrl = avatarUrl;
   let previewObjectUrl = null;
 
-  filePickerBtn?.addEventListener('click', () => {
-    avatarInput?.click();
-  });
+  const { setFileName } = bindFileUploadControl('profile-avatar-input', {
+    fallbackText: 'No file chosen',
+    onFileChange: (file) => {
+      if (errEl) errEl.style.display = 'none';
+      if (!file) {
+        if (previewObjectUrl) {
+          URL.revokeObjectURL(previewObjectUrl);
+          previewObjectUrl = null;
+        }
+        if (avatarBox) {
+          avatarBox.innerHTML = renderAvatarContent(currentAvatarUrl, document.getElementById('profile-fullname')?.value || fullName, initials);
+        }
+        return;
+      }
 
-  avatarInput?.addEventListener('change', () => {
-    if (errEl) errEl.style.display = 'none';
-    const file = avatarInput.files?.[0];
-    if (!file) {
-      if (fileNameLabel) fileNameLabel.textContent = 'No file chosen';
+      const validation = validateUploadFile(file, { allowDocuments: false, maxBytes: 2 * 1024 * 1024 });
+      if (!validation.valid) {
+        if (errEl) {
+          errEl.textContent = validation.error;
+          errEl.style.display = 'block';
+        } else {
+          showToast(validation.error, 'error');
+        }
+        if (avatarInput) avatarInput.value = '';
+        setFileName('No file chosen', false);
+        return;
+      }
+
       if (previewObjectUrl) {
         URL.revokeObjectURL(previewObjectUrl);
-        previewObjectUrl = null;
       }
+      previewObjectUrl = URL.createObjectURL(file);
       if (avatarBox) {
-        avatarBox.innerHTML = renderAvatarContent(currentAvatarUrl, document.getElementById('profile-fullname')?.value || fullName, initials);
+        avatarBox.innerHTML = `<img src="${escapeHtml(previewObjectUrl)}" alt="Selected profile preview" />`;
       }
-      return;
-    }
-
-    if (fileNameLabel) fileNameLabel.textContent = file.name;
-
-    const validation = validateUploadFile(file, { allowDocuments: false, maxBytes: 2 * 1024 * 1024 });
-    if (!validation.valid) {
-      if (errEl) {
-        errEl.textContent = validation.error;
-        errEl.style.display = 'block';
-      } else {
-        showToast(validation.error, 'error');
-      }
-      avatarInput.value = '';
-      if (fileNameLabel) fileNameLabel.textContent = 'No file chosen';
-      return;
-    }
-
-    if (previewObjectUrl) {
-      URL.revokeObjectURL(previewObjectUrl);
-    }
-    previewObjectUrl = URL.createObjectURL(file);
-    if (avatarBox) {
-      avatarBox.innerHTML = `<img src="${escapeHtml(previewObjectUrl)}" alt="Selected profile preview" />`;
-    }
+    },
   });
 
   form?.addEventListener('submit', async (e) => {

@@ -556,6 +556,91 @@ textarea.form-control {
   resize: vertical;
 }
 
+select.form-control {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+/* Reusable File Upload Component (Matching dark green upload box reference) */
+.atlas-file-upload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: var(--dark-section-bg, #0B2318);
+  border: 1.5px dashed var(--border-strong, #385445);
+  border-radius: var(--radius-md, 12px);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-atlas), border-color var(--dur-fast) var(--ease-atlas);
+}
+
+[data-theme="light"] .atlas-file-upload,
+.atlas-file-upload.is-light {
+  background-color: #EBF3EE;
+  border-color: #94A899;
+}
+
+.atlas-file-upload:hover {
+  border-color: var(--brand-secondary, #64C896);
+}
+
+.atlas-file-upload__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 16px;
+  background-color: var(--button-secondary-bg, #192B22);
+  color: var(--button-secondary-text, #F3F1E9);
+  border: 1px solid var(--border-subtle, #293D32);
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) var(--ease-atlas);
+}
+
+[data-theme="light"] .atlas-file-upload__btn,
+.atlas-file-upload.is-light .atlas-file-upload__btn {
+  background-color: #168653;
+  color: #F8F7F2;
+  border-color: #126E44;
+}
+
+.atlas-file-upload__btn:hover {
+  background-color: var(--button-secondary-hover, #1E3328);
+}
+
+.atlas-file-upload__name {
+  font-size: 0.88rem;
+  color: var(--muted, #9BA99F);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="light"] .atlas-file-upload__name,
+.atlas-file-upload.is-light .atlas-file-upload__name {
+  color: #4E6357;
+}
+
+.atlas-file-upload__name.is-selected {
+  color: var(--text-primary, #F3F1E9);
+  font-weight: 500;
+}
+
+[data-theme="light"] .atlas-file-upload__name.is-selected,
+.atlas-file-upload.is-light .atlas-file-upload__name.is-selected {
+  color: #0E2218;
+}
+
 .form-hint {
   font-size: 0.82rem;
   color: var(--muted);

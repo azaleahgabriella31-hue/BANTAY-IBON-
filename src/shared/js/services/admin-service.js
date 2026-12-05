@@ -34,7 +34,7 @@ export async function fetchDashboardOverviewStats() {
     .from('species')
     .select('id, common_name, scientific_name, conservation_status, is_published, created_at')
     .order('created_at', { ascending: false })
-    .limit(5);
+    .limit(30);
 
   return {
     publishedSpecies,
@@ -188,22 +188,43 @@ export async function adminDeleteTableRow(table, id) {
 
 // --- User Management & Registration Analytics ---
 export async function adminListUsersAndAttempts() {
-  const [profilesRes, attemptsRes] = await Promise.all([
+  const [profilesRes, attemptsRes, sessionRes] = await Promise.all([
     supabase.from('profiles').select('*').order('created_at', { ascending: false }),
-    supabase.from('quiz_attempts').select('*').order('created_at', { ascending: false }),
+    supabase.from('quiz_attempts').select('id, user_id').order('created_at', { ascending: false }),
+    supabase.auth.getSession(),
   ]);
 
   if (profilesRes.error) {
     return {
       users: [],
       attempts: [],
+      activityCountsByUser: {},
       error: formatSupabaseError(profilesRes.error, 'Unable to load user accounts.'),
     };
+  }
+
+  let activityCountsByUser = {};
+  const token = sessionRes?.data?.session?.access_token;
+  if (token) {
+    try {
+      const resp = await fetch('/api/admin/user-activity-counts', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json?.countsByUser && typeof json.countsByUser === 'object') {
+          activityCountsByUser = json.countsByUser;
+        }
+      }
+    } catch {
+      // Fall back to locally computed attempt counts if helper endpoint is unreachable
+    }
   }
 
   return {
     users: profilesRes.data || [],
     attempts: attemptsRes.data || [],
+    activityCountsByUser,
     error: null,
   };
 }

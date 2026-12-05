@@ -1,6 +1,22 @@
 /**
  * Pure domain helpers and analytics formatters for the Bantay Ibon Admin Dashboard.
  */
+import { normalizeConservationStatus } from './pure-logic.js';
+
+export const ALLOWED_ADMIN_SPECIES_STATUSES = [
+  'Critically Endangered',
+  'Endangered',
+  'Vulnerable',
+  'Near Threatened',
+];
+
+export function resolveAdminSpeciesFormStatus(rawStatus, fallback = 'Endangered') {
+  const normalized = normalizeConservationStatus(rawStatus);
+  if (ALLOWED_ADMIN_SPECIES_STATUSES.includes(normalized.label)) {
+    return normalized.label;
+  }
+  return fallback;
+}
 
 export function getUserInitials(nameOrEmail) {
   const raw = String(nameOrEmail || '').trim();
@@ -46,8 +62,9 @@ export function filterAdminSpecies(rows = [], { searchTerm = '', statusFilter = 
   const pub = String(publishFilter || 'all').toLowerCase();
 
   return list.filter((row) => {
-    if (st !== 'all' && String(row.conservation_status || '').toLowerCase() !== st) {
-      return false;
+    if (st !== 'all') {
+      const normalizedLabel = normalizeConservationStatus(row.conservation_status).label.toLowerCase();
+      if (normalizedLabel !== st) return false;
     }
     if (pub === 'published' && !row.is_published) return false;
     if (pub === 'draft' && row.is_published) return false;
@@ -118,5 +135,131 @@ export function getAdminThemeToggleMeta(activeTheme) {
     ariaLabel: isDark ? 'Switch to Light mode' : 'Switch to Dark mode',
     ariaPressed: isDark ? 'true' : 'false',
   };
+}
+
+/**
+ * Builds continuous stadium-capsule buckets for the Registration Trend card.
+ * Strict constraint: NEVER include dates or buckets in the future relative to `now`.
+ * Only past and present time periods up to `now` are generated or populated.
+ *
+ * @param {Array<Object>} users - List of user records with created_at/registered_at
+ * @param {'daily'|'weekly'|'monthly'|'yearly'} period - Grouping period
+ * @param {Date} [now=new Date()] - Reference timestamp (never exceed this date/time)
+ * @returns {Array<{ key: string, label: string, count: number }>}
+ */
+export function buildTrendBuckets(users = [], period = 'monthly', now = new Date()) {
+  const refDate = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const nowTime = refDate.getTime();
+
+  // Filter out any user registrations with future timestamps
+  const validUsers = (Array.isArray(users) ? users : [])
+    .map((u) => {
+      const raw = u?.created_at || u?.registered_at || 0;
+      const d = new Date(raw);
+      return { ...u, _ts: Number.isNaN(d.getTime()) ? null : d };
+    })
+    .filter((u) => u._ts !== null && u._ts.getTime() <= nowTime);
+
+  const currentYear = refDate.getFullYear();
+  const currentMonth = refDate.getMonth(); // 0-indexed (0 = Jan)
+  const currentDate = refDate.getDate();
+  const startOfToday = new Date(currentYear, currentMonth, currentDate);
+
+  if (period === 'monthly') {
+    // Default to 3 months (current - 2, current - 1, current)
+    let startOffset = 2;
+    for (const u of validUsers) {
+      const diffMonths = (currentYear - u._ts.getFullYear()) * 12 + (currentMonth - u._ts.getMonth());
+      if (diffMonths > startOffset && diffMonths <= 11) {
+        startOffset = diffMonths;
+      }
+    }
+
+    const buckets = [];
+    for (let i = startOffset; i >= 0; i--) {
+      const d = new Date(currentYear, currentMonth - i, 1);
+      // Hard clamp: Never allow any future month beyond currentMonth of currentYear
+      if (d.getFullYear() > currentYear || (d.getFullYear() === currentYear && d.getMonth() > currentMonth)) {
+        continue;
+      }
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      buckets.push({ key, label, count: 0 });
+    }
+
+    for (const u of validUsers) {
+      const key = `${u._ts.getFullYear()}-${String(u._ts.getMonth() + 1).padStart(2, '0')}`;
+      const b = buckets.find((item) => item.key === key);
+      if (b) b.count += 1;
+    }
+    return buckets;
+  }
+
+  if (period === 'daily') {
+    const buckets = [];
+    // 7 days ending strictly on today (no tomorrow or future days)
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(startOfToday.getTime() - i * 86400000);
+      if (d.getTime() > startOfToday.getTime()) continue;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      buckets.push({
+        key,
+        label,
+        count: 0,
+        start: d.getTime(),
+        end: d.getTime() + 86400000 - 1,
+      });
+    }
+
+    for (const u of validUsers) {
+      const t = u._ts.getTime();
+      const b = buckets.find((item) => t >= item.start && t <= item.end);
+      if (b) b.count += 1;
+    }
+    return buckets.map(({ key, label, count }) => ({ key, label, count }));
+  }
+
+  if (period === 'weekly') {
+    const buckets = [];
+    // 4 rolling weeks ending strictly today (no future days)
+    for (let i = 3; i >= 0; i--) {
+      const d = new Date(startOfToday.getTime() - i * 7 * 86400000);
+      if (d.getTime() > startOfToday.getTime()) continue;
+      const key = `w-${i}`;
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      buckets.push({
+        key,
+        label,
+        count: 0,
+        start: d.getTime() - 7 * 86400000,
+        end: Math.min(nowTime, d.getTime() + 86400000 - 1),
+      });
+    }
+
+    for (const u of validUsers) {
+      const t = u._ts.getTime();
+      const b = buckets.find((item) => t >= item.start && t <= item.end);
+      if (b) b.count += 1;
+    }
+    return buckets.map(({ key, label, count }) => ({ key, label, count }));
+  }
+
+  if (period === 'yearly') {
+    const buckets = [
+      { key: String(currentYear - 2), label: String(currentYear - 2), count: 0, year: currentYear - 2 },
+      { key: String(currentYear - 1), label: String(currentYear - 1), count: 0, year: currentYear - 1 },
+      { key: String(currentYear), label: String(currentYear), count: 0, year: currentYear },
+    ].filter((b) => b.year <= currentYear); // Strict clamp: never allow future years
+
+    for (const u of validUsers) {
+      const key = String(u._ts.getFullYear());
+      const b = buckets.find((item) => item.key === key);
+      if (b) b.count += 1;
+    }
+    return buckets.map(({ key, label, count }) => ({ key, label, count }));
+  }
+
+  return [];
 }
 

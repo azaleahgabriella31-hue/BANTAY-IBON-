@@ -399,6 +399,77 @@ async function startServer() {
     return res.json({ attempt, answers: resolved });
   });
 
+  app.get('/api/admin/user-activity-counts', async (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+    if (!token) {
+      return res.status(401).json({ error: 'Administrator authentication required.' });
+    }
+
+    const authClient = createScopedSupabase(token);
+    const { data: userData, error: userErr } = await authClient.auth.getUser(token);
+    if (userErr || !userData?.user) {
+      return res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
+    }
+    const caller = userData.user;
+
+    const serviceClient = createServiceSupabase();
+    const dbClient = serviceClient || authClient;
+
+    let isAdmin = false;
+    const { data: prof } = await dbClient
+      .from('profiles')
+      .select('id, role')
+      .eq('id', caller.id)
+      .maybeSingle();
+    if (prof && prof.id === caller.id && String(prof.role || '').toLowerCase() === 'admin') {
+      isAdmin = true;
+    } else {
+      const { data: adminRow, error: adminErr } = await dbClient
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', caller.id)
+        .maybeSingle();
+      if (!adminErr && adminRow && adminRow.user_id === caller.id) {
+        isAdmin = true;
+      }
+    }
+
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Administrator permission required.' });
+    }
+
+    const [attemptsRes, favoritesRes, journalsRes] = await Promise.all([
+      dbClient.from('quiz_attempts').select('user_id'),
+      dbClient.from('favorites').select('user_id'),
+      dbClient.from('bird_journal_entries').select('user_id'),
+    ]);
+
+    const countsByUser = {};
+    const ensure = (uid) => {
+      if (!uid) return null;
+      if (!countsByUser[uid]) {
+        countsByUser[uid] = { quizzes: 0, favorites: 0, journalEntries: 0 };
+      }
+      return countsByUser[uid];
+    };
+
+    for (const row of attemptsRes.data || []) {
+      const entry = ensure(row.user_id);
+      if (entry) entry.quizzes += 1;
+    }
+    for (const row of favoritesRes.data || []) {
+      const entry = ensure(row.user_id);
+      if (entry) entry.favorites += 1;
+    }
+    for (const row of journalsRes.data || []) {
+      const entry = ensure(row.user_id);
+      if (entry) entry.journalEntries += 1;
+    }
+
+    return res.json({ countsByUser });
+  });
+
   async function generateConversationTopicTitle(ai, messages, fallback = 'Bird Conversation') {
     const heuristicTitle = deriveConversationTopicTitle(messages, fallback);
     if (!ai) return heuristicTitle;

@@ -274,10 +274,24 @@ function openQuestionModal(existing, mainEl) {
           <span class="form-hint">Select the radio button next to the correct answer stored in quiz_answer_keys.</span>
         </div>
 
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
-          <input type="checkbox" id="q-active" ${existing?.is_active !== false ? 'checked' : ''} />
-          Active (included in public quizzes)
-        </label>
+        <div class="form-group">
+          <label class="form-label" for="q-explanation">Answer Explanation / Rationale</label>
+          <textarea id="q-explanation" rows="4" class="form-control" placeholder="Explain why the correct answer is right...">${escapeHtml(existing?.explanation || '')}</textarea>
+          <span class="form-hint">Displayed to users when reviewing completed quiz session results.</span>
+        </div>
+
+        <div class="form-group">
+          <div class="admin-toggle-card">
+            <div class="admin-toggle-card__meta">
+              <strong>Active Status</strong>
+              <span>When active, this question is included in public quiz sessions.</span>
+            </div>
+            <label class="admin-switch">
+              <input type="checkbox" id="q-active" ${existing?.is_active !== false ? 'checked' : ''} />
+              <span class="admin-switch__slider"></span>
+            </label>
+          </div>
+        </div>
 
         <div id="q-form-error" class="form-error" style="display:none;"></div>
 
@@ -390,6 +404,7 @@ function openQuestionModal(existing, mainEl) {
           question_type: typeSelect.value,
           difficulty: document.getElementById('q-diff').value,
           is_active: document.getElementById('q-active').checked,
+          explanation: document.getElementById('q-explanation').value.trim() || null,
         },
         optionsList: draftOptions.map((o) => o.text.trim()).filter(Boolean),
         correctIndex: correctIdx,

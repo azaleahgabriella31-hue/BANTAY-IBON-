@@ -516,7 +516,7 @@ export function computeRegistrationAnalytics(users, options = {}) {
       regularUsersCount += 1;
     }
     const ts = getTimestamp(u);
-    if (!ts) continue;
+    if (!ts || ts > now) continue;
     if (ts >= startOfToday) todayCount += 1;
     if (ts >= startOf7Days) weekCount += 1;
     if (ts >= startOfThisMonth) monthCount += 1;
@@ -524,6 +524,7 @@ export function computeRegistrationAnalytics(users, options = {}) {
 
   const filtered = list.filter((u) => {
     const ts = getTimestamp(u);
+    if (ts && ts > now) return false;
     if (!ts) return rangeFilter === 'all';
     switch (rangeFilter) {
       case 'today':
@@ -553,7 +554,7 @@ export function computeRegistrationAnalytics(users, options = {}) {
   const seriesMap = new Map();
   for (const u of filtered) {
     const ts = getTimestamp(u);
-    if (!ts) continue;
+    if (!ts || ts > now) continue;
     let key;
     if (period === 'yearly') {
       key = String(ts.getUTCFullYear());

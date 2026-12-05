@@ -8,6 +8,7 @@ import {
 import { logoutUser } from '../shared/js/auth/auth-service.js';
 import { guardAdminPage, subscribeAdminAuth } from '../shared/js/auth/admin-auth.js';
 import { renderBrandMark } from '../shared/js/components/brand-mark.js';
+import { openModal, closeModal } from '../shared/js/components/modal.js';
 import { showToast } from '../shared/js/components/toast.js';
 
 const ADMIN_THEME_KEY = 'bantay_ibon_admin_theme';
@@ -148,9 +149,8 @@ export async function mountAdminShell(activeKey, onReady) {
           </div>
         </div>
       `;
-      document.getElementById('admin-forbidden-signout')?.addEventListener('click', async () => {
-        await logoutUser().catch(() => {});
-        window.location.replace('/src/pages/login/login.html');
+      document.getElementById('admin-forbidden-signout')?.addEventListener('click', () => {
+        openSignOutConfirmModal();
       });
     },
     onError: (message) => {
@@ -307,17 +307,42 @@ export async function mountAdminShell(activeKey, onReady) {
         });
       });
 
-      document.getElementById('admin-signout-btn')?.addEventListener('click', async () => {
-        try {
-          await logoutUser();
-          window.location.replace('/src/pages/login/login.html');
-        } catch (err) {
-          showToast(err.message || 'Unable to sign out.', 'error');
-        }
+      document.getElementById('admin-signout-btn')?.addEventListener('click', () => {
+        openSignOutConfirmModal();
       });
 
       const contentEl = document.getElementById('admin-main-content');
       await onReady(contentEl, authResult);
     },
+  });
+}
+
+function openSignOutConfirmModal() {
+  openModal({
+    title: 'Confirm Sign Out',
+    bodyHtml: `
+      <p style="margin:0; color:var(--adm-ivory-muted); line-height:1.6;">
+        Are you sure you want to sign out of the Bantay Ibon Administrator Portal?
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:22px;">
+        <button type="button" class="btn btn-ghost" data-modal-close>Cancel</button>
+        <button type="button" id="confirm-admin-signout-btn" class="btn btn-danger">Sign Out</button>
+      </div>
+    `,
+  });
+
+  document.getElementById('confirm-admin-signout-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Signing out...';
+    try {
+      await logoutUser();
+      closeModal();
+      window.location.replace('/src/pages/login/login.html');
+    } catch (err) {
+      showToast(err.message || 'Unable to sign out.', 'error');
+      btn.disabled = false;
+      btn.textContent = 'Sign Out';
+    }
   });
 }

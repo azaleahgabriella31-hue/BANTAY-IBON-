@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ALLOWED_ADMIN_SPECIES_STATUSES,
+  resolveAdminSpeciesFormStatus,
   getUserInitials,
   computeAdminArchiveSummary,
   filterAdminSpecies,
@@ -10,6 +12,7 @@ import {
   normalizeAdminTheme,
   getNextAdminTheme,
   getAdminThemeToggleMeta,
+  buildTrendBuckets,
 } from './admin-logic.js';
 
 test('getUserInitials derives crisp initials from names and emails', () => {
@@ -85,3 +88,80 @@ test('admin theme helpers normalize, toggle, and describe light/dark states', ()
   assert.equal(lightMeta.ariaLabel, 'Switch to Dark mode');
   assert.equal(lightMeta.ariaPressed, 'false');
 });
+
+test('species status helpers limit form options to 4 statuses and filter abbreviated DB values', () => {
+  assert.deepEqual(ALLOWED_ADMIN_SPECIES_STATUSES, [
+    'Critically Endangered',
+    'Endangered',
+    'Vulnerable',
+    'Near Threatened',
+  ]);
+  assert.equal(ALLOWED_ADMIN_SPECIES_STATUSES.includes('Least Concern'), false);
+
+  assert.equal(resolveAdminSpeciesFormStatus('cr'), 'Critically Endangered');
+  assert.equal(resolveAdminSpeciesFormStatus('Vulnerable'), 'Vulnerable');
+  assert.equal(resolveAdminSpeciesFormStatus('Least Concern'), 'Endangered');
+  assert.equal(resolveAdminSpeciesFormStatus(''), 'Endangered');
+
+  const mixedSpecies = [
+    { id: '1', common_name: 'Eagle', conservation_status: 'CR', is_published: true },
+    { id: '2', common_name: 'Hornbill', conservation_status: 'Vulnerable', is_published: true },
+  ];
+  assert.equal(filterAdminSpecies(mixedSpecies, { statusFilter: 'Critically Endangered' }).length, 1);
+});
+
+test('buildTrendBuckets strictly excludes future dates across monthly, daily, weekly, and yearly periods', () => {
+  const fixedNow = new Date('2026-12-05T12:00:00Z');
+
+  const usersWithFuture = [
+    { id: 'past-1', created_at: '2026-10-15T08:00:00Z' },
+    { id: 'past-2', created_at: '2026-12-03T23:14:00Z' },
+    { id: 'future-tomorrow', created_at: '2026-12-06T09:00:00Z' },
+    { id: 'future-next-month', created_at: '2027-01-10T10:00:00Z' },
+    { id: 'future-next-year', created_at: '2028-05-20T12:00:00Z' },
+  ];
+
+  // 1. Monthly test: must end strictly on current month (Dec 2026), no future months (Jan 2027+)
+  const monthly = buildTrendBuckets(usersWithFuture, 'monthly', fixedNow);
+  assert.ok(monthly.length >= 3);
+  const lastMonthly = monthly[monthly.length - 1];
+  assert.equal(lastMonthly.key, '2026-12');
+  assert.ok(lastMonthly.label.includes('Dec 2026'));
+  assert.equal(lastMonthly.count, 1); // Only past-2, not future-tomorrow or later
+  for (const b of monthly) {
+    const [y, m] = b.key.split('-').map(Number);
+    assert.ok(y < 2026 || (y === 2026 && m <= 12), `Future month leaked: ${b.key}`);
+    assert.ok(!b.label.includes('2027'));
+    assert.ok(!b.label.includes('2028'));
+  }
+
+  // 2. Daily test: must end strictly on today (Dec 5, 2026), never tomorrow (Dec 6) or beyond
+  const daily = buildTrendBuckets(usersWithFuture, 'daily', fixedNow);
+  assert.equal(daily.length, 7);
+  const lastDaily = daily[daily.length - 1];
+  assert.equal(lastDaily.key, '2026-12-05');
+  assert.ok(lastDaily.label.includes('Dec 5'));
+  for (const b of daily) {
+    const [y, m, d] = b.key.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    assert.ok(dt.getTime() <= new Date(2026, 11, 5).getTime(), `Future day leaked: ${b.key}`);
+    assert.notEqual(b.key, '2026-12-06');
+  }
+
+  // 3. Weekly test: must end strictly today, never next week
+  const weekly = buildTrendBuckets(usersWithFuture, 'weekly', fixedNow);
+  assert.equal(weekly.length, 4);
+  const lastWeekly = weekly[weekly.length - 1];
+  assert.ok(lastWeekly.label.includes('Dec 5'));
+
+  // 4. Yearly test: must end strictly on current year (2026), never 2027 or 2028
+  const yearly = buildTrendBuckets(usersWithFuture, 'yearly', fixedNow);
+  assert.deepEqual(yearly.map((b) => b.key), ['2024', '2025', '2026']);
+  const lastYearly = yearly[yearly.length - 1];
+  assert.equal(lastYearly.key, '2026');
+  assert.equal(lastYearly.count, 2); // past-1 and past-2 only
+  for (const b of yearly) {
+    assert.ok(Number(b.key) <= 2026, `Future year leaked: ${b.key}`);
+  }
+});
+

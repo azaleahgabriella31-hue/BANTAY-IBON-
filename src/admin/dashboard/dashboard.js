@@ -1,17 +1,29 @@
 import { mountAdminShell } from '../admin-shell.js';
 import { escapeHtml } from '../../shared/js/utils/pure-logic.js';
-import { computeAdminArchiveSummary } from '../../shared/js/utils/admin-logic.js';
+import {
+  ALLOWED_ADMIN_SPECIES_STATUSES,
+  computeAdminArchiveSummary,
+  filterAdminSpecies,
+} from '../../shared/js/utils/admin-logic.js';
 import { fetchDashboardOverviewStats } from '../../shared/js/services/admin-service.js';
 import { renderStatusLabel } from '../../shared/js/components/status-badge.js';
 
+let activeStatusFilter = 'all';
+
 mountAdminShell('dashboard', async (mainEl) => {
   mainEl.innerHTML = `
-    <div class="kpi-strip kpi-strip--3" aria-hidden="true">
-      <div class="skeleton-card" style="height:112px;"></div>
-      <div class="skeleton-card" style="height:112px;"></div>
-      <div class="skeleton-card" style="height:112px;"></div>
+    <div class="overview-kpi-grid" aria-hidden="true">
+      <div class="skeleton-card" style="height:98px;"></div>
+      <div class="skeleton-card" style="height:98px;"></div>
+      <div class="skeleton-card" style="height:98px;"></div>
     </div>
-    <div class="skeleton-card" style="height:280px; margin-top:24px;"></div>
+    <div class="overview-lib-grid" style="margin-top:32px;" aria-hidden="true">
+      <div class="skeleton-card" style="height:144px;"></div>
+      <div class="skeleton-card" style="height:144px;"></div>
+      <div class="skeleton-card" style="height:144px;"></div>
+      <div class="skeleton-card" style="height:144px;"></div>
+    </div>
+    <div class="skeleton-card" style="height:320px; margin-top:24px;"></div>
   `;
 
   const stats = await fetchDashboardOverviewStats();
@@ -45,6 +57,11 @@ mountAdminShell('dashboard', async (mainEl) => {
     },
   ];
 
+  const statusTabs = [
+    { key: 'all', label: 'All' },
+    ...ALLOWED_ADMIN_SPECIES_STATUSES.map((status) => ({ key: status, label: status })),
+  ];
+
   mainEl.innerHTML = `
     <header class="admin-header">
       <div class="admin-header__titles">
@@ -55,91 +72,175 @@ mountAdminShell('dashboard', async (mainEl) => {
       </div>
       <div class="admin-header__actions">
         <a href="/src/admin/users-management/users-management.html" class="btn btn-ghost btn-sm">Users &amp; Analytics</a>
-        <a href="/src/admin/species-management/species-management.html" class="btn btn-ivory btn-sm">Manage Species</a>
       </div>
     </header>
 
-    <section class="kpi-strip kpi-strip--3" aria-label="Database summary metrics">
-      <article class="kpi-card">
-        <div class="kpi-card__label">Published Species</div>
-        <div class="kpi-card__value">${fmt(stats.publishedSpecies)}</div>
-        <div class="kpi-card__meta">
-          ${fmt(stats.totalSpecies)} total records · ${summary.draftSpecies} draft${summary.draftSpecies === 1 ? '' : 's'}
+    <section class="overview-kpi-grid" aria-label="Database summary metrics">
+      <article class="overview-kpi-card">
+        <div class="overview-kpi-card__meta">
+          <div class="overview-kpi-card__label">Published Species</div>
+          <div class="overview-kpi-card__sub">
+            ${fmt(stats.totalSpecies)} total records · ${summary.draftSpecies} draft${summary.draftSpecies === 1 ? '' : 's'}
+          </div>
         </div>
+        <div class="overview-kpi-card__value">${fmt(stats.publishedSpecies)}</div>
       </article>
-      <article class="kpi-card">
-        <div class="kpi-card__label">Registered Users</div>
-        <div class="kpi-card__value">${fmt(stats.totalUsers)}</div>
-        <div class="kpi-card__meta">Community accounts &amp; learners</div>
+
+      <article class="overview-kpi-card">
+        <div class="overview-kpi-card__meta">
+          <div class="overview-kpi-card__label">Registered Users</div>
+          <div class="overview-kpi-card__sub">Community accounts &amp; learners</div>
+        </div>
+        <div class="overview-kpi-card__value">${fmt(stats.totalUsers)}</div>
       </article>
-      <article class="kpi-card">
-        <div class="kpi-card__label">Quiz Questions</div>
-        <div class="kpi-card__value">${fmt(stats.totalQuizQuestions)}</div>
-        <div class="kpi-card__meta">Easy, Medium &amp; Hard bank</div>
+
+      <article class="overview-kpi-card">
+        <div class="overview-kpi-card__meta">
+          <div class="overview-kpi-card__label">Quiz Questions</div>
+          <div class="overview-kpi-card__sub">Easy, Medium &amp; Hard bank</div>
+        </div>
+        <div class="overview-kpi-card__value">${fmt(stats.totalQuizQuestions)}</div>
       </article>
     </section>
 
-    <div class="admin-split-grid">
-      <section class="admin-panel admin-panel--flush" aria-labelledby="overview-species-heading">
-        <div class="admin-panel__header">
-          <div>
-            <h2 class="admin-panel__title" id="overview-species-heading">Recent Species Records</h2>
-            <p class="admin-panel__sub">Latest avian entries in the Philippine biodiversity archive.</p>
-          </div>
-          <a href="/src/admin/species-management/species-management.html" class="btn btn-sm btn-ghost">Open Species Archive</a>
-        </div>
-        ${
-          stats.recentSpecies.length === 0
-            ? '<div style="padding:28px 24px;"><p class="form-hint">No species records stored in Supabase yet.</p></div>'
-            : `<div class="overview-species-list">
-                ${stats.recentSpecies
-                  .map(
-                    (sp) => `
-                  <div class="overview-species-row">
-                    <div>
-                      <div class="overview-species-row__name">${escapeHtml(sp.common_name || 'Untitled Species')}</div>
-                      <div class="overview-species-row__sci">${escapeHtml(sp.scientific_name || '')}</div>
-                    </div>
-                    <div class="overview-species-row__badges">
-                      ${renderStatusLabel(sp.conservation_status)}
-                      <span class="status-label ${sp.is_published ? 'status-label--lc' : 'status-label--neutral'}">
-                        ${sp.is_published ? 'Published' : 'Draft'}
-                      </span>
-                    </div>
-                  </div>
-                `
-                  )
-                  .join('')}
-              </div>`
-        }
-      </section>
+    <section class="overview-library-section" aria-labelledby="overview-library-heading">
+      <div class="overview-section-head">
+        <h2 class="overview-section-title" id="overview-library-heading">Archive &amp; Content Library</h2>
+        <p class="overview-section-sub">
+          ${summary.totalLibraryItems} published &amp; draft entries across 4 modules.
+        </p>
+      </div>
 
-      <section class="admin-panel admin-panel--flush" aria-labelledby="overview-library-heading">
-        <div class="admin-panel__header">
-          <div>
-            <h2 class="admin-panel__title" id="overview-library-heading">Archive &amp; Content Library</h2>
-            <p class="admin-panel__sub">${summary.totalLibraryItems} published &amp; draft entries across 4 modules.</p>
+      <div class="overview-lib-grid">
+        ${directoryItems
+          .map(
+            (item) => `
+          <a href="${item.href}" class="overview-lib-card">
+            <div class="overview-lib-card__top">
+              <span class="overview-lib-card__count">${escapeHtml(item.count)}</span>
+              <span class="overview-lib-card__arrow" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+            </div>
+            <div class="overview-lib-card__title">${escapeHtml(item.title)}</div>
+            <div class="overview-lib-card__desc">${escapeHtml(item.desc)}</div>
+          </a>
+        `
+          )
+          .join('')}
+      </div>
+    </section>
+
+    <section class="overview-recent-panel" aria-labelledby="overview-species-heading">
+      <div class="overview-recent-panel__header">
+        <div>
+          <h2 class="overview-recent-panel__title" id="overview-species-heading">Recent Species Records</h2>
+          <p class="overview-recent-panel__sub">Latest avian entries in the Philippine biodiversity archive.</p>
+        </div>
+
+        <div class="overview-recent-panel__controls">
+          <div class="overview-filter-pills" role="group" aria-label="Filter recent species by conservation status">
+            ${statusTabs
+              .map(
+                (tab) => `
+              <button
+                type="button"
+                class="overview-filter-pill ${activeStatusFilter === tab.key ? 'is-active' : ''}"
+                data-overview-status="${escapeHtml(tab.key)}"
+                aria-pressed="${activeStatusFilter === tab.key ? 'true' : 'false'}"
+              >
+                ${escapeHtml(tab.label)}
+              </button>
+            `
+              )
+              .join('')}
           </div>
+          <a href="/src/admin/species-management/species-management.html" class="overview-archive-btn">
+            Open Species Archive
+          </a>
         </div>
-        <div class="admin-directory-list">
-          ${directoryItems
-            .map(
-              (item) => `
-            <a href="${item.href}" class="admin-directory-row">
-              <div>
-                <div class="admin-directory-row__title">${escapeHtml(item.title)}</div>
-                <div class="admin-directory-row__desc">${escapeHtml(item.desc)}</div>
-              </div>
-              <div class="admin-directory-row__right">
-                <span class="admin-directory-row__count">${escapeHtml(item.count)}</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--adm-sage-gray);" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-              </div>
-            </a>
-          `
-            )
-            .join('')}
-        </div>
-      </section>
-    </div>
+      </div>
+
+      <div id="overview-species-list-host"></div>
+    </section>
   `;
+
+  function renderRecentSpeciesList() {
+    const listHost = document.getElementById('overview-species-list-host');
+    if (!listHost) return;
+
+    const allRecent = Array.isArray(stats.recentSpecies) ? stats.recentSpecies : [];
+    const matching = filterAdminSpecies(allRecent, { statusFilter: activeStatusFilter }).slice(0, 5);
+
+    if (allRecent.length === 0) {
+      listHost.innerHTML = `
+        <div class="overview-species-empty">
+          <p class="form-hint">No species records stored in Supabase yet.</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (matching.length === 0) {
+      listHost.innerHTML = `
+        <div class="overview-species-empty">
+          <p class="form-hint">No recent species match "${escapeHtml(activeStatusFilter)}".</p>
+          <button type="button" id="overview-reset-status-btn" class="btn btn-sm btn-ghost">Show All Recent Species</button>
+        </div>
+      `;
+      document.getElementById('overview-reset-status-btn')?.addEventListener('click', () => {
+        activeStatusFilter = 'all';
+        syncFilterButtons();
+        renderRecentSpeciesList();
+      });
+      return;
+    }
+
+    listHost.innerHTML = `
+      <div class="overview-species-list">
+        ${matching
+          .map(
+            (sp) => `
+          <a
+            href="/src/admin/species-management/species-management.html?edit=${encodeURIComponent(sp.id)}"
+            class="overview-species-row"
+          >
+            <div class="overview-species-row__main">
+              <span class="overview-species-row__name">${escapeHtml(sp.common_name || 'Untitled Species')}</span>
+              ${sp.scientific_name ? `<span class="overview-species-row__sci">${escapeHtml(sp.scientific_name)}</span>` : ''}
+            </div>
+            <div class="overview-species-row__badges">
+              ${renderStatusLabel(sp.conservation_status)}
+              <span class="status-label ${sp.is_published ? 'status-label--lc' : 'status-label--neutral'}">
+                ${sp.is_published ? 'Published' : 'Draft'}
+              </span>
+              <span class="overview-species-row__chevron" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+            </div>
+          </a>
+        `
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  function syncFilterButtons() {
+    mainEl.querySelectorAll('[data-overview-status]').forEach((btn) => {
+      const isMatch = btn.getAttribute('data-overview-status') === activeStatusFilter;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+  }
+
+  mainEl.querySelectorAll('[data-overview-status]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeStatusFilter = btn.getAttribute('data-overview-status') || 'all';
+      syncFilterButtons();
+      renderRecentSpeciesList();
+    });
+  });
+
+  renderRecentSpeciesList();
 });

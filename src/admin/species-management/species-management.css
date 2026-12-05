@@ -1,28 +1,420 @@
-/* Species Management Admin Styles */
+/* Species Management Admin Styles — Split Directory & Specimen Inspector (Light & Dark Modes) */
 
-.species-thumb {
-  width: 64px;
-  height: 48px;
-  border-radius: 8px;
-  object-fit: cover;
+/* Toolbar */
+.species-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background-color: var(--adm-card);
   border: 1px solid var(--adm-border);
-  background: var(--adm-surface);
-  display: block;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
 }
 
-.species-thumb-empty {
-  width: 64px;
-  height: 48px;
-  border-radius: 8px;
-  border: 1px solid var(--adm-border);
-  background: var(--adm-surface);
-  display: flex;
+.species-search-wrap {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+
+.species-search-wrap__icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.72rem;
+  color: var(--adm-sage-gray);
+  pointer-events: none;
+}
+
+body.admin-portal .species-search-input {
+  padding-left: 40px;
+  width: 100%;
+}
+
+.species-toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+body.admin-portal .species-status-select {
+  width: auto;
+  min-width: 215px;
+}
+
+/* Segmented Pill Filter Bar (matching Overview & Analytics UI) */
+.species-filter-pills {
+  background-color: #09130D;
+  border: 1px solid var(--adm-border);
+  border-radius: 9999px;
+  padding: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+html.admin-portal[data-theme="light"] .species-filter-pills {
+  background-color: #E8EFE7;
+  border-color: #C9D3C8;
+}
+
+.species-filter-pill {
+  border: none;
+  background: transparent;
+  color: var(--adm-sage-gray);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--dur-fast) var(--ease-atlas);
+}
+
+.species-filter-pill:hover {
+  color: var(--adm-ivory);
+}
+
+.species-filter-pill.is-active {
+  background-color: #48C78E;
+  color: #07170F;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+html.admin-portal[data-theme="light"] .species-filter-pill.is-active {
+  background-color: #168653;
+  color: #FFFFFF;
+}
+
+/* 2-Column Split Workspace */
+.species-split-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* Left Card: Species Directory */
+.species-directory-card {
+  background-color: var(--adm-card);
+  border: 1px solid var(--adm-border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.species-directory-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--adm-border);
+  background-color: var(--adm-card);
+}
+
+.species-directory-card__title {
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  color: var(--adm-sage-gray);
+  text-transform: uppercase;
+}
+
+.species-directory-card__hint {
+  font-size: 0.78rem;
   color: var(--adm-sage-gray);
 }
 
+.species-directory-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.species-dir-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 20px;
+  border: none;
+  border-bottom: 1px solid var(--adm-border);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-atlas),
+    box-shadow var(--dur-fast) var(--ease-atlas);
+}
+
+.species-dir-row:last-child {
+  border-bottom: none;
+}
+
+.species-dir-row:hover {
+  background-color: var(--adm-row-hover);
+}
+
+.species-dir-row.is-selected {
+  background-color: rgba(22, 134, 83, 0.14);
+  box-shadow: inset 3px 0 0 #48C78E;
+}
+
+html.admin-portal[data-theme="light"] .species-dir-row.is-selected {
+  background-color: rgba(22, 134, 83, 0.09);
+  box-shadow: inset 3px 0 0 #168653;
+}
+
+.species-dir-row__left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.species-dir-thumb {
+  width: 48px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--adm-border);
+  background-color: var(--adm-surface);
+  display: block;
+  flex-shrink: 0;
+}
+
+.species-dir-thumb-empty {
+  width: 48px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--adm-border);
+  background-color: var(--adm-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--adm-sage-gray);
+  text-align: center;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+
+html.admin-portal[data-theme="light"] .species-dir-thumb-empty {
+  background-color: #EEF3EC;
+}
+
+.species-dir-row__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.species-dir-row__name {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--adm-ivory);
+  line-height: 1.25;
+}
+
+.species-dir-row__sci {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--adm-sage-gray);
+  line-height: 1.3;
+}
+
+.species-dir-row__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+/* Right Card: Specimen Inspector */
+.species-inspector-card {
+  position: sticky;
+  top: 20px;
+  background-color: var(--adm-card);
+  border: 1px solid var(--adm-border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.species-inspector__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.species-inspector__eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  color: #48C78E;
+  text-transform: uppercase;
+}
+
+html.admin-portal[data-theme="light"] .species-inspector__eyebrow {
+  color: #168653;
+}
+
+.species-inspector__media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 196px;
+  border-radius: 12px;
+  border: 1px solid var(--adm-border);
+  background-color: rgba(9, 19, 13, 0.55);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+html.admin-portal[data-theme="light"] .species-inspector__media {
+  background-color: #EEF3EC;
+}
+
+.species-inspector__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.species-inspector__media-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 5px;
+  padding: 20px;
+}
+
+.species-inspector__media-empty strong {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--adm-sage-gray);
+}
+
+.species-inspector__media-empty span {
+  font-size: 0.77rem;
+  color: var(--adm-sage-gray);
+  opacity: 0.82;
+}
+
+.species-inspector__identity {
+  margin-bottom: 14px;
+}
+
+.species-inspector__name {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--adm-ivory);
+  line-height: 1.15;
+  margin: 0;
+}
+
+.species-inspector__sci {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.88rem;
+  color: var(--adm-sage-gray);
+  margin: 3px 0 0;
+}
+
+.species-inspector__details {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.species-inspector__kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--adm-border);
+  background-color: rgba(11, 21, 16, 0.35);
+}
+
+.species-inspector__kv-box {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--adm-border);
+  background-color: rgba(11, 21, 16, 0.35);
+}
+
+html.admin-portal[data-theme="light"] .species-inspector__kv-row,
+html.admin-portal[data-theme="light"] .species-inspector__kv-box {
+  background-color: #F4F7F2;
+  border-color: #D4DDD3;
+}
+
+.species-inspector__kv-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--adm-sage-gray);
+}
+
+.species-inspector__kv-box .species-inspector__kv-label {
+  margin-bottom: 6px;
+}
+
+.species-inspector__kv-value {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--adm-ivory);
+  line-height: 1.45;
+}
+
+.species-inspector__kv-value.is-empty {
+  color: var(--adm-sage-gray);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.species-inspector__actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.species-inspector__actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Modal Form Controls (Preserved CRUD layout & image upload styling) */
 .species-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -31,6 +423,12 @@
 
 .species-form-full {
   grid-column: 1 / -1;
+}
+
+body.admin-portal textarea.form-control,
+body.admin-portal textarea.species-textarea-tall {
+  min-height: 140px;
+  resize: vertical;
 }
 
 .species-spec-guide {
@@ -43,37 +441,81 @@
   color: var(--adm-ivory-muted);
 }
 
-.species-image-preview {
+.species-image-preview-large {
+  width: 100%;
+  min-height: 240px;
+  max-height: 320px;
+  border-radius: 12px;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-bg);
+  overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px;
-  border: 1px solid var(--adm-border);
-  border-radius: 10px;
-  background: var(--adm-bg);
+  justify-content: center;
 }
 
-.species-image-preview img {
-  width: 96px;
-  height: 72px;
+.species-image-preview-large img {
+  width: 100%;
+  height: 100%;
+  max-height: 300px;
   object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid var(--adm-border);
+  display: block;
 }
 
-.table-actions {
+.species-thumb-empty-large {
+  width: 100%;
+  min-height: 200px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.86rem;
+  color: var(--adm-sage-gray);
+  background: var(--adm-surface);
+  text-align: center;
+  padding: 20px;
 }
 
-@media (max-width: 640px) {
-  .species-form-grid {
+/* Responsive Breakpoints */
+@media (max-width: 1120px) {
+  .species-split-workspace {
     grid-template-columns: 1fr;
   }
 
-  .species-image-preview {
-    flex-direction: column;
+  .species-inspector-card {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .species-toolbar {
+    padding: 12px;
+  }
+
+  .species-toolbar__controls,
+  body.admin-portal .species-status-select {
+    width: 100%;
+  }
+
+  .species-dir-row {
+    flex-wrap: wrap;
     align-items: flex-start;
+    padding: 14px 16px;
+  }
+
+  .species-dir-row__badges {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .species-inspector-card {
+    padding: 18px 16px;
+  }
+
+  .species-inspector__actions {
+    grid-template-columns: 1fr;
+  }
+
+  .species-form-grid {
+    grid-template-columns: 1fr;
   }
 }

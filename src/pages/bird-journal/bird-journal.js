@@ -21,6 +21,7 @@ import { renderImageWithFallback, attachImageErrorHandlers } from '../../shared/
 import { clearActiveFollowUps, renderBirdieMessageExtras } from '../../shared/js/components/birdie-message-ui.js';
 import { openModal, closeModal } from '../../shared/js/components/modal.js';
 import { showToast } from '../../shared/js/components/toast.js';
+import { renderFileUploadControl, bindFileUploadControl } from '../../shared/js/components/file-upload.js';
 
 const ENTRY_SUGGESTIONS = [
   "What stands out about this bird's appearance?",
@@ -360,16 +361,13 @@ function openEntryModal(existing) {
       </div>
       <div class="form-group">
         <label for="j-photo" class="form-label">Bird Photograph (JPG, PNG, WEBP up to 5 MB)</label>
-        <input type="file" id="j-photo" class="sr-only" accept=".jpg,.jpeg,.png,.webp" />
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" id="j-photo-attach-btn" class="journal-attach-btn journal-attach-btn--labeled">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-            </svg>
-            <span>${existing?.image_path ? 'Replace Photo' : 'Attach Photo'}</span>
-          </button>
-          <span class="form-hint" id="j-photo-status-hint">${existing?.image_path ? 'Current sighting photo attached' : 'No file chosen'}</span>
-        </div>
+        ${renderFileUploadControl({
+          id: 'j-photo',
+          accept: '.jpg,.jpeg,.png,.webp',
+          buttonLabel: 'Choose file',
+          initialFileName: existing?.image_path ? 'Current sighting photo attached' : 'No file chosen',
+          ariaLabel: 'Upload bird photograph',
+        })}
         <div id="j-photo-preview" class="journal-attachment-preview" style="display:none; margin-top:8px;"></div>
         <p id="j-photo-error" class="form-error" style="display:none; margin-top:6px;"></p>
       </div>
@@ -409,49 +407,50 @@ function openEntryModal(existing) {
     }
   };
 
-  photoAttachBtn?.addEventListener('click', () => {
-    if (photoErrorEl) {
-      photoErrorEl.style.display = 'none';
-      photoErrorEl.textContent = '';
-    }
-    photoInput?.click();
-  });
-
-  photoInput?.addEventListener('change', () => {
-    const file = photoInput.files?.[0];
-    if (!file) return;
-    const check = validateUploadFile(file, { allowDocuments: false });
-    if (!check.valid) {
-      if (photoErrorEl) {
-        photoErrorEl.textContent = check.error;
-        photoErrorEl.style.display = 'block';
+  const { setFileName } = bindFileUploadControl('j-photo', {
+    fallbackText: existing?.image_path ? 'Current sighting photo attached' : 'No file chosen',
+    onFileChange: (file) => {
+      if (!file) {
+        clearSelectedPhoto();
+        return;
       }
-      showToast(check.error, 'error');
-      clearSelectedPhoto();
-      return;
-    }
-    if (photoErrorEl) {
-      photoErrorEl.style.display = 'none';
-      photoErrorEl.textContent = '';
-    }
-    if (selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
-    selectedPhotoFile = file;
-    selectedPhotoUrl = URL.createObjectURL(file);
-    if (photoStatusHint) photoStatusHint.textContent = 'Ready to upload';
-    if (photoPreview) {
-      photoPreview.style.display = 'flex';
-      photoPreview.innerHTML = `
-        <div class="journal-attachment-preview__info">
-          <img src="${selectedPhotoUrl}" alt="Selected bird preview" class="journal-attachment-preview__thumb" />
-          <div class="journal-attachment-preview__text">
-            <span class="journal-attachment-preview__name">${escapeHtml(file.name)}</span>
-            <span class="journal-attachment-preview__meta">${escapeHtml(formatFileSizeLabel(file.size))} &middot; Image</span>
+      const check = validateUploadFile(file, { allowDocuments: false });
+      if (!check.valid) {
+        if (photoErrorEl) {
+          photoErrorEl.textContent = check.error;
+          photoErrorEl.style.display = 'block';
+        }
+        showToast(check.error, 'error');
+        if (photoInput) photoInput.value = '';
+        setFileName(existing?.image_path ? 'Current sighting photo attached' : 'No file chosen', false);
+        clearSelectedPhoto();
+        return;
+      }
+      if (photoErrorEl) {
+        photoErrorEl.style.display = 'none';
+        photoErrorEl.textContent = '';
+      }
+      if (selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
+      selectedPhotoFile = file;
+      selectedPhotoUrl = URL.createObjectURL(file);
+      if (photoPreview) {
+        photoPreview.style.display = 'flex';
+        photoPreview.innerHTML = `
+          <div class="journal-attachment-preview__info">
+            <img src="${selectedPhotoUrl}" alt="Selected bird preview" class="journal-attachment-preview__thumb" />
+            <div class="journal-attachment-preview__text">
+              <span class="journal-attachment-preview__name">${escapeHtml(file.name)}</span>
+              <span class="journal-attachment-preview__meta">${escapeHtml(formatFileSizeLabel(file.size))} &middot; Image</span>
+            </div>
           </div>
-        </div>
-        <button type="button" class="btn btn-sm btn-ghost" id="j-photo-remove-btn">Remove</button>
-      `;
-      photoPreview.querySelector('#j-photo-remove-btn')?.addEventListener('click', clearSelectedPhoto);
-    }
+          <button type="button" class="btn btn-sm btn-ghost" id="j-photo-remove-btn">Remove</button>
+        `;
+        photoPreview.querySelector('#j-photo-remove-btn')?.addEventListener('click', () => {
+          clearSelectedPhoto();
+          setFileName(existing?.image_path ? 'Current sighting photo attached' : 'No file chosen', false);
+        });
+      }
+    },
   });
 
   document.getElementById('journal-modal-form').addEventListener('submit', async (e) => {

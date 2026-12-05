@@ -10,6 +10,7 @@ import {
 import { getBirdImageUrl } from '../../shared/js/services/species-service.js';
 import { openModal, closeModal } from '../../shared/js/components/modal.js';
 import { showToast } from '../../shared/js/components/toast.js';
+import { renderFileUploadControl, bindFileUploadControl } from '../../shared/js/components/file-upload.js';
 
 let rows = [];
 let categoryFilter = 'all';
@@ -129,12 +130,6 @@ function renderTable(mainEl) {
               <td>
                 <div style="font-weight:600; color:var(--adm-ivory);">${escapeHtml(r.title)}</div>
                 ${r.summary ? `<div class="form-hint">${escapeHtml(r.summary.slice(0, 110))}</div>` : ''}
-                ${(() => {
-                  const refCheck = validateExternalHttpUrl(r.external_website_url || r.reference_url || '');
-                  return refCheck.valid && refCheck.url
-                    ? `<div style="margin-top:4px;"><a href="${escapeHtml(refCheck.url)}" target="_blank" rel="noopener noreferrer" class="form-hint" style="color:var(--adm-emerald-ink); text-decoration:underline;">External Reference &#8599;</a></div>`
-                    : '';
-                })()}
               </td>
               <td>
                 <span class="status-label ${r.is_published ? 'status-label--lc' : 'status-label--neutral'}">
@@ -254,14 +249,28 @@ function openResourceModal(existing, mainEl) {
         <div class="form-group">
           <label class="form-label" for="cons-image">Optional Image (bird-images)</label>
           ${currentImg ? `<img src="${escapeHtml(currentImg)}" alt="Current resource image" style="width:120px; height:80px; object-fit:cover; border-radius:8px; border:1px solid var(--adm-border); margin-bottom:6px;" referrerpolicy="no-referrer" />` : ''}
-          <input id="cons-image" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" style="padding:7px;" />
+          ${renderFileUploadControl({
+            id: 'cons-image',
+            accept: '.jpg,.jpeg,.png,.webp',
+            buttonLabel: 'Choose file',
+            initialFileName: 'No file chosen',
+            ariaLabel: 'Upload conservation resource image',
+          })}
           ${imagePath ? '<label style="font-size:0.82rem; margin-top:4px;"><input type="checkbox" id="cons-clear-img" /> Remove existing image</label>' : ''}
         </div>
 
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
-          <input type="checkbox" id="cons-pub" ${existing?.is_published !== false ? 'checked' : ''} />
-          Published
-        </label>
+        <div class="form-group">
+          <div class="admin-toggle-card">
+            <div class="admin-toggle-card__meta">
+              <strong>Published Status</strong>
+              <span>When published, this resource guide is visible on the public Bantay Ibon website.</span>
+            </div>
+            <label class="admin-switch">
+              <input type="checkbox" id="cons-pub" ${existing?.is_published !== false ? 'checked' : ''} />
+              <span class="admin-switch__slider"></span>
+            </label>
+          </div>
+        </div>
 
         <div id="cons-err" class="form-error" style="display:none;"></div>
 
@@ -273,8 +282,11 @@ function openResourceModal(existing, mainEl) {
     `,
   });
 
-  document.getElementById('cons-image')?.addEventListener('change', (e) => {
-    pendingFile = e.target.files?.[0] || null;
+  bindFileUploadControl('cons-image', {
+    fallbackText: 'No file chosen',
+    onFileChange: (file) => {
+      pendingFile = file || null;
+    },
   });
 
   document.getElementById('cons-crud-form')?.addEventListener('submit', async (e) => {

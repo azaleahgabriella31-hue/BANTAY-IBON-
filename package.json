@@ -10,7 +10,7 @@
     "start": "NODE_ENV=production node server.js",
     "clean": "rm -rf dist",
     "lint": "node scripts/lint-check.js",
-    "test": "node --test src/shared/js/utils/pure-logic.test.js"
+    "test": "node --test 'src/shared/js/utils/*.test.js'"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

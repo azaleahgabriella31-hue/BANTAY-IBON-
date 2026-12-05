@@ -206,10 +206,18 @@ function openLawModal(existing, mainEl) {
           <textarea id="law-full" class="form-control">${escapeHtml(existing?.content || existing?.full_text || '')}</textarea>
         </div>
 
-        <label class="law-form-full" style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
-          <input type="checkbox" id="law-pub" ${existing?.is_published !== false ? 'checked' : ''} />
-          Published
-        </label>
+        <div class="form-group law-form-full">
+          <div class="admin-toggle-card">
+            <div class="admin-toggle-card__meta">
+              <strong>Published Status</strong>
+              <span>When published, this wildlife statute is visible on the public Bantay Ibon website.</span>
+            </div>
+            <label class="admin-switch">
+              <input type="checkbox" id="law-pub" ${existing?.is_published !== false ? 'checked' : ''} />
+              <span class="admin-switch__slider"></span>
+            </label>
+          </div>
+        </div>
 
         <div id="law-err" class="form-error law-form-full" style="display:none;"></div>
 

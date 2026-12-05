@@ -1,19 +1,86 @@
-/* Species Detail Page */
+/* Species Detail Page — Editorial Hero & Categorized Sections (Light & Dark Modes) */
+
+/* Top Framed Hero Card */
+.species-hero-card {
+  background-color: var(--card-background);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: var(--shadow-sm);
+}
 
 .species-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 32px;
-  align-items: start;
-  margin-bottom: 36px;
+  align-items: center;
+}
+
+.species-hero__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.species-hero__badge-row {
+  margin-bottom: 14px;
+}
+
+.species-hero__title {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(2.05rem, 3.6vw, 2.9rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.species-hero__sci {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  margin: 6px 0 18px;
+  line-height: 1.4;
+}
+
+.species-hero__desc {
+  font-size: 0.97rem;
+  color: var(--text-body);
+  line-height: 1.65;
+  max-width: 60ch;
+  margin: 0;
+}
+
+.species-hero__desc.is-empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.species-hero__divider {
+  width: 100%;
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 24px 0 20px;
+}
+
+.species-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .species-hero__media {
-  border-radius: var(--radius-lg);
+  width: 100%;
+  border-radius: 14px;
   overflow: hidden;
-  border: 1px solid var(--card-border);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-elevated);
   aspect-ratio: 4 / 3;
 }
 
@@ -21,48 +88,108 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
-.species-hero__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* Categorized Content Sections */
+.species-section {
+  margin-top: 34px;
 }
 
-.species-hero__actions {
+.species-section__head {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.species-section__label {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.species-section__rule {
+  flex: 1;
+  height: 1px;
+  background-color: var(--border-subtle);
 }
 
 .species-facts-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .species-fact-card {
-  background: var(--card-background);
+  background-color: var(--card-background);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius-md);
-  padding: 22px 24px;
+  border-radius: 14px;
+  padding: 24px;
   box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--dur-fast) var(--ease-atlas),
+    transform var(--dur-fast) var(--ease-atlas);
 }
 
-.species-fact-card h2 {
+.species-fact-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.species-fact-card h3 {
+  font-family: var(--font-display);
+  font-style: italic;
   font-size: 1.24rem;
-  margin-bottom: 10px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+  line-height: 1.25;
 }
 
 .species-fact-card p {
-  color: var(--muted);
-  line-height: 1.68;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+  margin: 0;
 }
 
-@media (max-width: 900px) {
-  .species-hero,
+/* Responsive Breakpoints */
+@media (max-width: 1024px) {
+  .species-hero {
+    gap: 24px;
+  }
+
+  .species-facts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .species-hero-card {
+    padding: 20px;
+  }
+
+  .species-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .species-hero__media {
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
   .species-facts-grid {
     grid-template-columns: 1fr;
+  }
+
+  .species-fact-card {
+    padding: 20px;
   }
 }

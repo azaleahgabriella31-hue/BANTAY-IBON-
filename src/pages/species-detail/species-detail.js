@@ -6,6 +6,30 @@ import { renderStatusLabel } from '../../shared/js/components/status-badge.js';
 import { renderImageWithFallback, attachImageErrorHandlers } from '../../shared/js/components/image-loader.js';
 import { showToast } from '../../shared/js/components/toast.js';
 
+function renderSectionGroup(heading, cards) {
+  if (cards.length === 0) return '';
+  return `
+    <section class="species-section" aria-label="${escapeHtml(heading)}">
+      <div class="species-section__head">
+        <h2 class="species-section__label">${escapeHtml(heading)}</h2>
+        <span class="species-section__rule" aria-hidden="true"></span>
+      </div>
+      <div class="species-facts-grid">
+        ${cards
+          .map(
+            (sec) => `
+          <article class="species-fact-card">
+            <h3>${escapeHtml(sec.label)}</h3>
+            <p>${escapeHtml(sec.value)}</p>
+          </article>
+        `
+          )
+          .join('')}
+      </div>
+    </section>
+  `;
+}
+
 async function initSpeciesDetail() {
   const params = new URLSearchParams(window.location.search);
   const speciesId = params.get('id');
@@ -39,68 +63,74 @@ async function initSpeciesDetail() {
   const imgUrl = species.image_path ? getBirdImageUrl(species.image_path) : '';
   const safeExternalUrl = sanitizeUrl(species.external_website_url);
 
-  const sections = [
+  const biologyCards = [
     { label: 'Appearance', value: species.appearance },
-    { label: 'Habitat', value: species.habitat },
-    { label: 'Distribution', value: species.distribution },
     { label: 'Diet', value: species.diet },
     { label: 'Behavior', value: species.behavior },
+  ].filter((sec) => Boolean(sec.value && String(sec.value).trim()));
+
+  const conservationCards = [
+    { label: 'Habitat', value: species.habitat },
+    { label: 'Distribution', value: species.distribution },
     { label: 'Conservation Threats', value: species.threats },
   ].filter((sec) => Boolean(sec.value && String(sec.value).trim()));
 
+  const hasFactSections = biologyCards.length > 0 || conservationCards.length > 0;
+
   root.innerHTML = `
-    <section class="species-hero">
-      <div class="species-hero__media">
-        ${renderImageWithFallback({
-          src: imgUrl,
-          alt: species.image_alt || `${species.common_name} (${species.scientific_name || ''})`,
-          caption: species.common_name,
-          eager: true,
-        })}
-      </div>
-
-      <div class="species-hero__meta">
-        ${renderStatusLabel(species.conservation_status)}
-        <h1>${escapeHtml(species.common_name)}</h1>
-        ${species.scientific_name ? `<p class="scientific-name" style="font-size:1.25rem;">${escapeHtml(species.scientific_name)}</p>` : ''}
-        ${
-          species.description
-            ? `<p class="prose" style="color:var(--muted); margin-top:4px;">${escapeHtml(species.description)}</p>`
-            : '<p class="form-hint">No overview description has been recorded yet.</p>'
-        }
-
-        <div class="species-hero__actions">
-          <button type="button" id="profile-favorite-btn" class="btn ${isFavorited ? 'btn-primary' : 'btn-secondary'}">
-            <span class="bird-fav-icon" aria-hidden="true"></span>
-            <span class="profile-fav-btn__label">${isFavorited ? 'Saved to Favorites' : 'Save to Favorites'}</span>
-          </button>
-          <button type="button" id="ask-ai-species-btn" class="btn btn-ghost">
-            Ask AI About This Bird
-          </button>
+    <article class="species-hero-card">
+      <div class="species-hero">
+        <div class="species-hero__meta">
+          <div class="species-hero__badge-row">
+            ${renderStatusLabel(species.conservation_status)}
+          </div>
+          <h1 class="species-hero__title">${escapeHtml(species.common_name)}</h1>
+          ${species.scientific_name ? `<p class="species-hero__sci">${escapeHtml(species.scientific_name)}</p>` : ''}
           ${
-            safeExternalUrl
-              ? `<a href="${escapeHtml(safeExternalUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Learn More &nearr;</a>`
-              : ''
+            species.description
+              ? `<p class="species-hero__desc">${escapeHtml(species.description)}</p>`
+              : '<p class="species-hero__desc is-empty">No overview description has been recorded yet.</p>'
           }
+
+          <div class="species-hero__divider" aria-hidden="true"></div>
+
+          <div class="species-hero__actions">
+            <button
+              type="button"
+              id="profile-favorite-btn"
+              class="btn ${isFavorited ? 'btn-primary' : 'btn-secondary'}"
+              aria-pressed="${isFavorited ? 'true' : 'false'}"
+            >
+              <span class="bird-fav-icon" aria-hidden="true"></span>
+              <span class="profile-fav-btn__label">${isFavorited ? 'Saved to Favorites' : 'Save to Favorites'}</span>
+            </button>
+            <button type="button" id="ask-ai-species-btn" class="btn btn-ghost">
+              Ask AI About This Bird
+            </button>
+            ${
+              safeExternalUrl
+                ? `<a href="${escapeHtml(safeExternalUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Learn More &nearr;</a>`
+                : ''
+            }
+          </div>
+        </div>
+
+        <div class="species-hero__media">
+          ${renderImageWithFallback({
+            src: imgUrl,
+            alt: species.image_alt || `${species.common_name} (${species.scientific_name || ''})`,
+            caption: species.common_name,
+            eager: true,
+          })}
         </div>
       </div>
-    </section>
+    </article>
 
     ${
-      sections.length > 0
-        ? `<section class="species-facts-grid" aria-label="Species characteristics">
-            ${sections
-              .map(
-                (sec) => `
-                <article class="species-fact-card">
-                  <h2>${escapeHtml(sec.label)}</h2>
-                  <p>${escapeHtml(sec.value)}</p>
-                </article>
-              `
-              )
-              .join('')}
-          </section>`
-        : `<div class="empty-state">
+      hasFactSections
+        ? `${renderSectionGroup('Biology & Ecology', biologyCards)}
+           ${renderSectionGroup('Geography & Conservation', conservationCards)}`
+        : `<div class="empty-state" style="margin-top:28px;">
             <h2 class="empty-state__title">Additional Field Notes Unavailable</h2>
             <p class="empty-state__desc">Detailed habitat, diet, and behavioral records have not yet been added for this species.</p>
           </div>`

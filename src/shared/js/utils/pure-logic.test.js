@@ -132,13 +132,15 @@ test('computeLearningStats and computeRegistrationAnalytics aggregate real array
       { id: '1', role: 'user', created_at: '2026-11-28T01:00:00Z' },
       { id: '2', role: 'user', created_at: '2026-11-27T12:00:00Z' },
       { id: '3', role: 'admin', created_at: '2026-11-01T12:00:00Z' },
+      { id: 'future', role: 'user', created_at: '2026-11-29T12:00:00Z' }, // strictly in the future relative to now
     ],
     { rangeFilter: 'today', now: new Date('2026-11-28T10:00:00Z') }
   );
-  assert.equal(reg.totalUsers, 3);
-  assert.equal(reg.regularUsersCount, 2);
+  assert.equal(reg.totalUsers, 4);
+  assert.equal(reg.regularUsersCount, 3);
   assert.equal(reg.todayCount, 1);
   assert.equal(reg.filteredCount, 1);
+  assert.equal(reg.filteredUsers.some((u) => u.id === 'future'), false);
 });
 
 test('normalizeTheme maps legacy day/dusk and light/dark values cleanly', () => {

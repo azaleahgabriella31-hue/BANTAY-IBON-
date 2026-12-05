@@ -236,15 +236,31 @@ function openContactModal(existing, mainEl) {
           <textarea id="ct-desc" class="form-control">${escapeHtml(existing?.description || '')}</textarea>
         </div>
 
-        <label class="contact-form-full" style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
-          <input type="checkbox" id="ct-verified" ${existing?.is_verified !== false ? 'checked' : ''} />
-          Verified official wildlife authority
-        </label>
+        <div class="form-group contact-form-full">
+          <div class="admin-toggle-card">
+            <div class="admin-toggle-card__meta">
+              <strong>Verified Authority</strong>
+              <span>Mark this organization as a verified official wildlife authority or rescue center.</span>
+            </div>
+            <label class="admin-switch">
+              <input type="checkbox" id="ct-verified" ${existing?.is_verified !== false ? 'checked' : ''} />
+              <span class="admin-switch__slider"></span>
+            </label>
+          </div>
+        </div>
 
-        <label class="contact-form-full" style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
-          <input type="checkbox" id="ct-pub" ${existing?.is_published !== false ? 'checked' : ''} />
-          Published on public directory
-        </label>
+        <div class="form-group contact-form-full">
+          <div class="admin-toggle-card">
+            <div class="admin-toggle-card__meta">
+              <strong>Published Status</strong>
+              <span>When published, this emergency contact appears on the public directory.</span>
+            </div>
+            <label class="admin-switch">
+              <input type="checkbox" id="ct-pub" ${existing?.is_published !== false ? 'checked' : ''} />
+              <span class="admin-switch__slider"></span>
+            </label>
+          </div>
+        </div>
 
         <div id="ct-err" class="form-error contact-form-full" style="display:none;"></div>
 

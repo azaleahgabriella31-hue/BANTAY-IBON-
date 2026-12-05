@@ -240,10 +240,18 @@ function openHelpModal(existing, mainEl) {
           <textarea id="hp-content" class="form-control" required>${escapeHtml(existing?.content || '')}</textarea>
         </div>
 
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
-          <input type="checkbox" id="hp-pub" ${existing?.is_published !== false ? 'checked' : ''} />
-          Published
-        </label>
+        <div class="form-group">
+          <div class="admin-toggle-card">
+            <div class="admin-toggle-card__meta">
+              <strong>Published Status</strong>
+              <span>When published, this article is visible in the public Help Center.</span>
+            </div>
+            <label class="admin-switch">
+              <input type="checkbox" id="hp-pub" ${existing?.is_published !== false ? 'checked' : ''} />
+              <span class="admin-switch__slider"></span>
+            </label>
+          </div>
+        </div>
 
         <div id="hp-err" class="form-error" style="display:none;"></div>
 

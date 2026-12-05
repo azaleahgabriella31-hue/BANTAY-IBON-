@@ -1,82 +1,391 @@
-/* Users Management & Registration Analytics Admin Styles */
+/* Users Management & Registration Analytics — Bantay Ibon Admin */
 
-.trend-panel {
-  margin-bottom: 24px;
+.analytics-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
 }
 
-.trend-panel__head {
+.analytics-col {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 18px;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.trend-chart {
+/* Single Elevation Cards matching the Reference UI */
+.analytics-card {
+  background-color: var(--adm-card);
+  border: 1px solid var(--adm-border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+.analytics-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.analytics-card__title {
+  font-family: var(--font-display, serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--adm-ivory);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.analytics-card__sub {
+  font-size: 0.82rem;
+  color: var(--adm-sage-gray);
+  margin: 4px 0 0 0;
+  line-height: 1.45;
+}
+
+/* Live Badge Indicator */
+.analytics-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #28C76F;
+}
+
+.analytics-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #28C76F;
+  box-shadow: 0 0 8px rgba(40, 199, 111, 0.7);
+}
+
+/* User Metrics Stack with Left Emerald Accent */
+.analytics-metrics-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.analytics-metric-item {
+  background-color: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-left: 3.5px solid #28C76F;
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: background-color var(--dur-fast) var(--ease-atlas), border-color var(--dur-fast) var(--ease-atlas);
+}
+
+html.admin-portal[data-theme="light"] .analytics-metric-item {
+  border-left-color: #168653;
+}
+
+.analytics-metric-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.analytics-metric-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--adm-ivory);
+}
+
+.analytics-metric-hint {
+  font-size: 0.78rem;
+  color: var(--adm-sage-gray);
+}
+
+.analytics-metric-val {
+  font-family: var(--font-display, serif);
+  font-size: 1.65rem;
+  font-weight: 600;
+  color: var(--adm-ivory);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* Registration Trend Period Pills Container */
+.trend-pill-group {
+  background-color: #09130D;
+  border: 1px solid var(--adm-border);
+  border-radius: 9999px;
+  padding: 3px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+html.admin-portal[data-theme="light"] .trend-pill-group {
+  background-color: #E8EFE7;
+  border-color: #C9D3C8;
+}
+
+.trend-pill-btn {
+  border: none;
+  background: transparent;
+  color: var(--adm-sage-gray);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--dur-fast) var(--ease-atlas);
+}
+
+.trend-pill-btn:hover {
+  color: var(--adm-ivory);
+}
+
+.trend-pill-btn.is-active {
+  background-color: #48C78E;
+  color: #07170F;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+html.admin-portal[data-theme="light"] .trend-pill-btn.is-active {
+  background-color: #168653;
+  color: #FFFFFF;
+}
+
+/* Trend Stadium Capsule Chart */
+.trend-chart-box {
+  background-color: #08110B;
+  border: 1px solid var(--adm-border);
+  border-radius: 14px;
+  padding: 28px 24px 20px;
+  min-height: 270px;
   display: flex;
   align-items: flex-end;
-  gap: 12px;
-  min-height: 204px;
-  padding: 20px 14px 12px;
-  background-color: var(--adm-bg);
-  border: 1px solid var(--adm-border);
-  border-radius: 12px;
+  justify-content: center;
+  gap: 40px;
+  margin-top: 18px;
   overflow-x: auto;
 }
 
-.trend-bar-col {
-  flex: 1 0 56px;
-  max-width: 96px;
+html.admin-portal[data-theme="light"] .trend-chart-box {
+  background-color: #F3F7F2;
+  border-color: #D3DCD2;
+}
+
+.trend-col {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  flex-shrink: 0;
+}
+
+.trend-count {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--adm-ivory);
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.trend-stadium-track {
+  width: 52px;
+  height: 160px;
+  border-radius: 9999px;
+  background-color: #0C1A12;
+  border: 1px solid #162B1F;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+html.admin-portal[data-theme="light"] .trend-stadium-track {
+  background-color: #DEE7DC;
+  border-color: #C2CEC0;
+}
+
+.trend-stadium-fill {
+  width: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #52D696 0%, #34B375 100%);
+  transition: height 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.admin-portal[data-theme="light"] .trend-stadium-fill {
+  background: linear-gradient(180deg, #1B9B61 0%, #168653 100%);
+}
+
+.trend-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--adm-sage-gray);
+  margin-top: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Registered Users Card & List Rows */
+.analytics-count-pill {
+  background-color: #0B1710;
+  border: 1px solid var(--adm-border);
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  color: var(--adm-sage-gray);
+  font-variant-numeric: tabular-nums;
+}
+
+html.admin-portal[data-theme="light"] .analytics-count-pill {
+  background-color: #E8EFE7;
+  border-color: #C9D3C8;
+  color: #4E6357;
+}
+
+.analytics-users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analytics-user-row {
+  background-color: #08110B;
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: background-color var(--dur-fast) var(--ease-atlas), border-color var(--dur-fast) var(--ease-atlas);
+}
+
+html.admin-portal[data-theme="light"] .analytics-user-row {
+  background-color: #F8FAF7;
+  border-color: #D3DCD2;
+}
+
+.analytics-user-row:hover {
+  border-color: var(--adm-border-strong);
+}
+
+.analytics-user-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.analytics-user-row__title {
+  display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.trend-bar-count {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
+.analytics-user-status-dot {
+  color: #28C76F;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+html.admin-portal[data-theme="light"] .analytics-user-status-dot {
+  color: #168653;
+}
+
+.analytics-user-name {
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--adm-ivory);
-  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
 }
 
-.trend-bar-track {
-  width: 100%;
-  height: 120px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background-color: var(--adm-chart-track);
-  border-radius: 8px;
-  padding: 4px 0 0;
-}
-
-.trend-bar-fill {
-  width: 68%;
-  min-height: 6px;
-  background: linear-gradient(180deg, var(--adm-emerald-ink) 0%, var(--adm-emerald) 100%);
-  border-radius: 6px 6px 0 0;
-  transition: height var(--dur-base) var(--ease-atlas);
-}
-
-.trend-bar-label {
-  font-size: 0.74rem;
+.analytics-user-email {
+  font-size: 0.82rem;
   color: var(--adm-sage-gray);
-  text-align: center;
-  word-break: break-word;
+  padding-left: 16px;
+  word-break: break-all;
 }
 
-.users-section-head {
+.analytics-user-row__meta {
   display: flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 14px;
+  justify-content: flex-end;
+  flex-shrink: 0;
 }
 
+.analytics-user-date {
+  font-size: 0.8rem;
+  color: var(--adm-sage-gray);
+  background-color: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html.admin-portal[data-theme="light"] .analytics-user-date {
+  background-color: #E7ECE5;
+  border-color: #C9D3C8;
+  color: #4E6357;
+}
+
+.analytics-user-quizzes {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--adm-emerald-ink);
+  background-color: var(--adm-emerald-tint);
+  border: 1px solid var(--adm-emerald-border);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.analytics-user-btn {
+  background-color: var(--adm-surface);
+  border: 1px solid var(--adm-border-strong);
+  color: var(--adm-ivory);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--dur-fast) var(--ease-atlas);
+}
+
+html.admin-portal[data-theme="light"] .analytics-user-btn {
+  background-color: #FCFBF7;
+  border-color: #94A899;
+  color: #0E2218;
+}
+
+.analytics-user-btn:hover {
+  background-color: var(--adm-surface-hover);
+  border-color: var(--adm-emerald-ink);
+}
+
+/* Modal details summary strip */
 .user-summary-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -99,8 +408,73 @@
   color: var(--adm-ivory);
 }
 
+.user-activity-heading {
+  font-size: 1.08rem;
+  color: var(--adm-ivory);
+  margin: 0 0 12px;
+}
+
+.user-activity-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.user-activity-stat-card {
+  background-color: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html.admin-portal[data-theme="light"] .user-activity-stat-card {
+  background-color: #F4F7F2;
+  border-color: #C9D3C8;
+}
+
+.user-activity-stat-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--adm-sage-gray);
+}
+
+.user-activity-stat-val {
+  font-family: var(--font-display, serif);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--adm-emerald-ink);
+}
+
+/* Responsive adjustments */
+@media (max-width: 1080px) {
+  .analytics-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
-  .user-summary-strip {
+  .analytics-user-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .analytics-user-row__meta {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .trend-chart-box {
+    gap: 20px;
+    padding: 20px 14px;
+  }
+
+  .user-summary-strip,
+  .user-activity-stats-grid {
     grid-template-columns: 1fr;
   }
 }
