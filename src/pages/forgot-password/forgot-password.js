@@ -26,9 +26,13 @@ async function initForgotPassword() {
     try {
       await requestPasswordReset(email);
       feedbackEl.innerHTML = `
-        <p class="form-success">
-          If an account exists for ${escapeHtml(email)}, a password reset link has been sent. Please check your inbox.
-        </p>
+        <div class="form-success">
+          <p>If an account exists for ${escapeHtml(email)}, a password reset link has been sent. Please check your inbox.</p>
+          <p style="margin-top:8px; font-size:0.82rem;">
+            If clicking the email link opens a 404 page, copy that URL (or copy the link from the email) and paste it on the
+            <a href="/src/pages/reset-password/reset-password.html" style="color:inherit; font-weight:600; text-decoration:underline;">Reset Password page</a>.
+          </p>
+        </div>
       `;
       form.reset();
     } catch (err) {

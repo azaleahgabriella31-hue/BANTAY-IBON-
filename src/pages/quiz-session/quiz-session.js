@@ -1,9 +1,11 @@
 import { initPublicPage } from '../../shared/js/app-init.js';
-import { escapeHtml } from '../../shared/js/utils/pure-logic.js';
+import { escapeHtml, shuffleQuizQuestions } from '../../shared/js/utils/pure-logic.js';
 import { fetchActiveQuizQuestions, submitQuizAttempt } from '../../shared/js/services/quiz-service.js';
 import { showToast } from '../../shared/js/components/toast.js';
 import { openModal, closeModal } from '../../shared/js/components/modal.js';
 import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
+
+const QUIZ_ORDER_STORAGE_PREFIX = 'bantay_ibon_last_quiz_order_';
 
 let questions = [];
 let currentIndex = 0;
@@ -12,6 +14,28 @@ let isSubmitting = false;
 let quizSubmitted = false;
 let difficulty = 'easy';
 let isAuthenticated = false;
+
+function getPreviousQuizOrder(diff) {
+  const key = `${QUIZ_ORDER_STORAGE_PREFIX}${diff}`;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCurrentQuizOrder(diff, orderedQuestions) {
+  const key = `${QUIZ_ORDER_STORAGE_PREFIX}${diff}`;
+  try {
+    const ids = (orderedQuestions || []).map((q) => q.id);
+    window.localStorage.setItem(key, JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function bindQuizExitConfirmation() {
   if (window.__quizExitBound) return;
@@ -98,8 +122,9 @@ async function initQuizSession() {
     return;
   }
 
-  questions = data || [];
-  if (questions.length === 0) {
+  const rawQuestions = data || [];
+  if (rawQuestions.length === 0) {
+    questions = [];
     root.innerHTML = `
       <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">No Active ${escapeHtml(difficulty.toUpperCase())} Questions</h1>
@@ -110,6 +135,10 @@ async function initQuizSession() {
     observeRevealElements(root);
     return;
   }
+
+  const previousOrderIds = getPreviousQuizOrder(difficulty);
+  questions = shuffleQuizQuestions(rawQuestions, { previousOrderIds });
+  saveCurrentQuizOrder(difficulty, questions);
 
   renderQuestion();
 }

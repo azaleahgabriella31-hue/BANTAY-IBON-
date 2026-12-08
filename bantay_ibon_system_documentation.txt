@@ -1,0 +1,349 @@
+================================================================================
+BANTAY IBON — PHILIPPINE ENDANGERED BIRD GUIDE & CONSERVATION PLATFORM
+COMPREHENSIVE WEB APPLICATION DOCUMENTATION, SYSTEM DEMONSTRATION,
+AND TECHNICAL EXPLANATION
+================================================================================
+
+DOCUMENT VERSION: 1.0.0
+PLATFORM: Responsive Web Application (Converted & Expanded from Android Field Guide)
+BACKEND & DATABASE: Supabase (PostgreSQL, Authentication, and Secure Storage)
+AI INTEGRATION: Google Gemini Multimodal API & Streaming RAG Avian Assistant ("Birdie")
+
+
+================================================================================
+PART 1 — APPLICATION OVERVIEW
+================================================================================
+
+1.1 Introduction
+--------------------------------------------------------------------------------
+Bantay Ibon is a comprehensive, interactive web application dedicated to the documentation, conservation, and public awareness of Philippine endangered bird species. In everyday language, Bantay Ibon is a digital wildlife sanctuary and field guide that helps people discover, identify, and protect the unique native and endemic birds found across the Philippine archipelago.
+
+Main Purpose: To educate the public, support birdwatchers and researchers, provide private field journaling tools, offer interactive quizzes to test conservation knowledge, and connect citizens with emergency wildlife rescue contacts and environmental protection laws.
+
+Problem Addressed: Many of the Philippines' most remarkable endemic birds—such as the iconic Philippine Eagle (Pithecophaga jefferyi), the Cebu Flowerpecker, and the Palawan Peacock-Pheasant—face severe threats from deforestation, habitat loss, and illegal wildlife trade. Ordinary citizens, students, and eco-tourists often lack an accessible, centralized, and engaging platform to learn about these species, identify birds from photographs, report wildlife emergencies, or understand environmental legislation. Bantay Ibon solves this problem by bringing authoritative biodiversity records, AI-powered photo identification, and conservation resources into a single user-friendly web platform.
+
+Intended Users:
+- Students, educators, and nature enthusiasts seeking educational resources on Philippine biodiversity.
+- Birdwatchers, ecotourists, and wildlife observers who want to log sightings in a personal field journal.
+- Concerned citizens who need to report injured or illegally traded wildlife to proper authorities.
+- System administrators and conservation officers who manage species records, educational quizzes, and conservation articles.
+
+Why It Is Useful: Bantay Ibon bridges the gap between scientific wildlife conservation data and everyday public awareness. By combining an interactive species directory, multimodal AI identification, secure user accounts, and a complete administrative dashboard, it empowers communities to actively participate in protecting Philippine biodiversity.
+
+
+1.2 Objectives
+--------------------------------------------------------------------------------
+The Bantay Ibon system was built to accomplish the following primary objectives:
+1. Provide an authoritative digital catalog of Philippine birds with detailed conservation statuses, habitats, physical characteristics, diets, and distribution maps.
+2. Integrate advanced Artificial Intelligence (Google Gemini) to help users identify bird species from uploaded photographs and answer wildlife questions through a conversational assistant ("Birdie").
+3. Offer personalized user features, including account registration, bookmarking favorite species, and maintaining a private Bird Journal to record wild sightings.
+4. Promote conservation education through interactive quizzes with difficulty levels, automated grading, and instant performance feedback.
+5. Provide accessible emergency rescue hotlines, government agency contacts, and summaries of Philippine wildlife protection laws (such as Republic Act No. 9147).
+6. Provide administrators with a secure, password-protected dashboard to manage database records in real time without manual code changes.
+
+
+1.3 Target Users and Responsibilities
+--------------------------------------------------------------------------------
+The system supports two primary user roles with distinct capabilities:
+
+1. Public Visitors & Registered Users:
+   - Browse published species records, search by keyword, and filter by conservation status.
+   - Register for an account and sign in securely to access personalized features.
+   - Bookmark favorite bird species for quick reference.
+   - Maintain a private Bird Journal to document wildlife observations and upload field photos.
+   - Take interactive quizzes across Easy, Medium, and Hard difficulty levels and review past scores.
+   - Chat with "Birdie" (the AI avian companion) and upload bird photos for instant multimodal identification.
+   - Access emergency wildlife rescue contacts, legal summaries, and help guides.
+
+2. System Administrators:
+   - Sign in using administrator credentials to access the secure Admin Dashboard.
+   - Manage Species Records: Add new bird species, edit existing details, upload photos, and publish or unpublish records.
+   - Manage Quiz Questions: Create multiple-choice questions, define answer keys, assign difficulty levels, and attach explanatory notes.
+   - Manage Conservation Resources: Publish articles, field guides, and habitat preservation tips.
+   - Manage Wildlife Laws: Update Republic Acts and environmental decrees.
+   - Manage Emergency Contacts: Keep rescue hotlines, agency emails, and regional offices up to date.
+   - Manage Help Articles: Update FAQ and user guide content.
+   - Manage User Accounts: Monitor registered user activity and manage permissions.
+
+
+1.4 General System Structure
+--------------------------------------------------------------------------------
+The Bantay Ibon application is structured as a modern full-stack web application:
+- Public Website: Client-side HTML/CSS/JavaScript pages styled with Tailwind CSS, providing fast, responsive navigation across desktop and mobile browsers.
+- User Features Module: Client-side modules interacting with Supabase Auth for secure session management and database storage for user journals and favorites.
+- Admin Dashboard: A secure administrative control center accessible only to verified administrators, allowing full CRUD (Create, Read, Update, Delete) operations on database tables.
+- Database (Supabase PostgreSQL): A relational cloud database storing structured records for species, quizzes, questions, conservation guides, laws, contacts, help articles, user profiles, favorites, journal entries, and AI chat conversation history.
+- External Services & Integrations:
+  - Google Gemini Multimodal API (via server-side proxy routes in `server.js`) for streaming RAG chat and high-precision bird photograph identification.
+  - Supabase Auth & Storage for secure user authentication and encrypted media file uploads (bird photos and documents).
+
+
+1.5 Website Navigation
+--------------------------------------------------------------------------------
+The website features a consistent navigation bar at the top of every public page, allowing users to move seamlessly across sections:
+- Logo / Brand ("Bantay Ibon"): Returns the user to the Homepage.
+- Explore Birds: Opens the searchable species catalog.
+- Quizzes: Opens the educational quiz selection hub.
+- Conservation & Laws: Directs users to conservation guides and wildlife legislation.
+- Emergency Contacts: Quick access to rescue hotlines and agency numbers.
+- Help Center: FAQs and user guides.
+- User Authentication / Profile Menu: Depending on login status, shows "Sign In" / "Register" buttons or the user's Profile icon, Bird Journal link, Favorites, and Sign Out option.
+
+
+================================================================================
+PART 2 — SYSTEM DEMONSTRATION
+================================================================================
+
+2.1 Public Website — Page-by-Page Explanation
+--------------------------------------------------------------------------------
+
+1. Homepage (`/src/pages/home/home.html`)
+   - Purpose: Serves as the welcoming entry point, introducing visitors to Philippine bird conservation, highlighting featured species, presenting the "Bird of the Day", and offering quick entry to quizzes and AI assistance.
+   - Page Layout (Top to Bottom):
+     - Navigation Header with logo and links.
+     - Animated Hero Section featuring the Bantay Ibon brand, introductory tagline, and primary call-to-action buttons ("Explore Species" and "Chat with Birdie").
+     - Bird of the Day Card highlighting a featured species selected deterministically by date, showing its photo, conservation status badge, scientific name, and a "View Species Profile" button.
+     - Quick Statistics / Impact Banner showing counts of protected species, conservation guides, and quiz topics.
+     - Featured Endangered Species Carousel/Grid showcasing high-priority endemic birds.
+     - Footer with copyright, disclaimer, and quick links.
+   - Step-by-Step Demonstration:
+     1. Open the homepage in a web browser.
+     2. View the animated introduction and read about Philippine bird biodiversity.
+     3. Click on the "Bird of the Day" card to view that species' complete profile.
+     4. Click "Explore Species" to navigate to the full catalog.
+   - Connection to Other Pages: Connects directly to the Explore page, Species Detail pages, Quizzes, and AI Chat.
+
+2. Explore Species Page (`/src/pages/explore/explore.html`)
+   - Purpose: Allows users to search and filter through the entire database of Philippine birds.
+   - Page Layout:
+     - Search input bar for searching by common name, scientific name, habitat, or keyword.
+     - Conservation status filter dropdown (All, Critically Endangered, Endangered, Vulnerable, Near Threatened, Least Concern).
+     - Responsive grid of species cards. Each card displays bird thumbnail image, common name, scientific name, conservation status badge, and habitat snippet.
+     - Pagination controls at the bottom.
+   - Step-by-Step Demonstration:
+     1. Navigate to "Explore Birds".
+     2. Type "Eagle" into the search bar. The card grid instantly filters to show matching species (such as the Philippine Eagle).
+     3. Select "Critically Endangered" from the status filter dropdown.
+     4. Click on any species card to open its detailed profile page.
+   - Connection to Other Pages: Connects to individual Species Detail pages (`species-detail.html`).
+
+3. Species Detail Page (`/src/pages/species-detail/species-detail.html`)
+   - Purpose: Provides an in-depth encyclopedic profile for a selected bird species.
+   - Page Layout:
+     - Header with high-resolution bird photograph, common name, scientific name, and prominent conservation status badge (with color-coded severity).
+     - Action buttons: "Add to Favorites" (bookmark) and "Ask Birdie about this Bird".
+     - Tabbed or structured content sections:
+       - Description & Overview
+       - Physical Appearance (plumage, size, distinct features)
+       - Habitat & Geographic Distribution (where in the Philippines it is found)
+       - Diet & Foraging Behavior
+       - Threats & Conservation Status (why it is endangered and what protection is in place)
+       - External Reference Link (if available)
+   - Step-by-Step Demonstration:
+     1. Arrive from the Explore page or Homepage by clicking a bird card.
+     2. Read the detailed description, habitat, and threat analysis.
+     3. Click "Add to Favorites" (requires login) to bookmark the bird.
+     4. Click "Ask Birdie" to start an AI conversation focused specifically on this bird species.
+   - Connection to Other Pages: Connects back to the Explore page, Favorites page, and AI Chat page.
+
+4. Conservation Resources & Wildlife Laws Pages (`/src/pages/conservation/`, `/src/pages/laws/`)
+   - Purpose: Educates users on habitat preservation, conservation projects, and Philippine wildlife legislation (such as Republic Act No. 9147 — Wildlife Resources Conservation and Protection Act).
+   - Page Layout:
+     - Informational header with topic title and summary.
+     - Categorized cards and articles detailing legal penalties for poaching, illegal possession, or trading of protected endemic species.
+     - Downloadable/readable summaries of DENR Administrative Orders and Republic Acts.
+   - Step-by-Step Demonstration:
+     1. Navigate to "Conservation & Laws" from the header.
+     2. Browse articles on forest protection and wetland sanctuaries.
+     3. Read summaries of wildlife protection laws and penalties for harming endemic species.
+   - Connection to Other Pages: Connects to Emergency Contacts and Help Center.
+
+5. Emergency Contacts Page (`/src/pages/emergency-contacts/emergency-contacts.html`)
+   - Purpose: Provides vital rescue hotlines and agency contact information for reporting injured wildlife, captured birds, or illegal wildlife trafficking.
+   - Page Layout:
+     - List of official organizations (e.g., DENR Biodiversity Management Bureau, Philippine Eagle Foundation rescue center, Bantay Ibon hotline).
+     - Phone numbers, email addresses, and regional jurisdiction details.
+     - Safety guidelines on what to do when encountering injured wildlife (e.g., do not handle birds aggressively, keep in a dark ventilated box, and contact authorities immediately).
+   - Step-by-Step Demonstration:
+     1. Click "Emergency Contacts" in the navigation or footer.
+     2. Review hotlines and agency contacts.
+     3. Read safety protocols for handling wildlife emergencies.
+   - Connection to Other Pages: Connects to Conservation resources and AI Chat.
+
+6. Quiz Hub & Quiz Session Pages (`/src/pages/quizzes/`, `/src/pages/quiz-session/`, `/src/pages/quiz-results/`)
+   - Purpose: Tests user knowledge of Philippine birds and conservation through interactive quizzes.
+   - Page Layout:
+     - Quiz Hub: Cards showing available quiz levels (Easy, Medium, Hard) and past user performance stats.
+     - Quiz Session: Question card displaying question text, difficulty badge, multiple-choice options (A, B, C, D), and a "Submit Answer" button with a live timer/progress indicator.
+     - Quiz Results: Summary score card (percentage, correct vs. incorrect answers, rank title) and question-by-question review with explanations.
+   - Step-by-Step Demonstration:
+     1. Navigate to "Quizzes".
+     2. Select "Easy Level" and click "Start Quiz".
+     3. Answer each multiple-choice question about bird identification or habitat.
+     4. Upon completion, view your percentage score, rank badge (e.g., "Field Observer" or "Master Ornithologist"), and review correct answers and explanations.
+   - Connection to Other Pages: Connects to User Profile (to view past quiz attempts) and Species Detail pages.
+
+7. Login & Registration Pages (`/src/pages/login/`, `/src/pages/register/`)
+   - Purpose: Enables user account authentication and registration via Supabase Auth.
+   - Page Layout:
+     - Clean centered authentication form with email and password fields.
+     - Links to switch between Login and Registration, plus password recovery options.
+   - Step-by-Step Demonstration:
+     1. Click "Sign In" in the header.
+     2. Enter email and password.
+     3. Click "Sign In" to access authenticated features (Bird Journal, Favorites, AI Chat, Quizzes).
+   - Connection to Other Pages: Redirects to Homepage or previously requested page upon successful login.
+
+8. My Bird Journal & Favorites Pages (`/src/pages/bird-journal/`, `/src/pages/favorites/`)
+   - Purpose: Private user spaces for bookmarking favorite birds and logging personal birdwatching sightings and photographs.
+   - Page Layout:
+     - Favorites: Grid of bookmarked bird species cards.
+     - Bird Journal: List of personal sighting entries with observation dates, locations, descriptions, and uploaded field photos, plus an "Add Sighting Entry" modal.
+   - Step-by-Step Demonstration:
+     1. Navigate to "My Bird Journal" (requires login).
+     2. Click "Add New Sighting".
+     3. Fill in observation date, location, bird common name, notes, and upload an optional field photo.
+     4. Save the entry to your private journal history.
+   - Connection to Other Pages: Connects to AI Chat (to analyze journal photos) and Species Detail pages.
+
+9. AI Avian Assistant & Photo Identification Chat (`/src/pages/ai-chat/`)
+   - Purpose: An interactive AI chat interface ("Birdie") powered by Google Gemini, featuring RAG grounding against the Bantay Ibon database and multimodal bird photograph identification.
+   - Page Layout:
+     - Chat message transcript area (user prompts and AI responses).
+     - Conversation history sidebar (managing past chat sessions).
+     - Input toolbar with text box, attachment upload button (for bird photos or documents), and "Send" button.
+     - Dynamic companion cards and follow-up suggestion chips below AI responses.
+   - Step-by-Step Demonstration:
+     1. Click "Chat with Birdie" in the navigation.
+     2. Type a question (e.g., "What makes the Philippine Eagle unique?") or click the attachment button to upload a photograph of a bird.
+     3. Send the message. Birdie streams the response in real time, referencing verified database records and providing clickable species profile links and follow-up prompts.
+   - Connection to Other Pages: Connects to Species Detail pages, Bird Journal, and Emergency Contacts.
+
+
+2.2 User Features
+--------------------------------------------------------------------------------
+- Account Registration & Secure Login: Powered by Supabase Auth with encrypted password hashing and session tokens.
+- User Profile Management: View account details, learning statistics, quiz history, and saved journal entries.
+- Browsing & Exploring Content: Fast keyword search and status filtering across all published bird species.
+- Taking Quizzes & Viewing Results: Interactive multiple-choice testing with instant scoring, rank assignment, and detailed answer review.
+- Bird Journal & Favorites: Personalized saving of favorite species and private logging of field observations with photo uploads.
+- AI Bird Identification & Chat: Multimodal photo recognition and conversational assistance with RAG database grounding.
+
+
+2.3 Admin Dashboard — Page-by-Page Explanation
+--------------------------------------------------------------------------------
+Access to the Admin Dashboard (`/src/admin/`) is restricted to users with administrator privileges.
+
+1. Dashboard Overview (`/src/admin/dashboard/`)
+   - Displayed Information: Total counts of published species, registered users, quiz attempts, conservation guides, and recent system activity.
+   - Management: High-level overview metrics and quick shortcuts to management modules.
+
+2. Species Management (`/src/admin/species-management/`)
+   - Information Displayed: Table of all bird species with columns for common name, scientific name, conservation status, publish status, and actions.
+   - Management: Add new species records via a modal form, edit existing records, upload/change species images, toggle publish status, or delete records. Changes reflect immediately on the public Explore and Homepage sections.
+
+3. Quiz Management (`/src/admin/quiz-management/`)
+   - Management: Create and edit quiz questions, manage multiple-choice options, set correct answer keys, assign difficulty levels, and provide educational explanations.
+
+4. Conservation & Laws Management (`/src/admin/conservation-management/`, `/src/admin/laws-management/`)
+   - Management: Create, edit, and publish conservation articles and wildlife protection laws.
+
+5. Contacts & Help Management (`/src/admin/contacts-management/`, `/src/admin/help-management/`)
+   - Management: Update emergency rescue hotlines, agency emails, and help center articles.
+
+6. Users Management (`/src/admin/users-management/`)
+   - Management: View registered user accounts, activity counts, and manage role permissions.
+
+
+2.4 Complete System Demonstration Flow
+--------------------------------------------------------------------------------
+Recommended walkthrough sequence for a project presentation or defense:
+1. Open Public Homepage: Show the branding, introductory animations, and "Bird of the Day".
+2. Explore Species: Search for "Philippine Eagle" and filter by "Critically Endangered".
+3. View Species Detail: Click on the Philippine Eagle profile, read its habitat and threats, and note the conservation status badge.
+4. Test Knowledge (Quiz): Navigate to Quizzes, start an Easy level quiz, answer questions, and view the results summary and rank badge.
+5. Demonstrate AI Chat & Photo ID: Open "Chat with Birdie", upload a bird photograph, and watch the multimodal AI identify the bird, cross-reference the database, and generate companion species cards.
+6. Access Admin Dashboard: Sign in with administrator credentials, open Species Management, add a new bird record, and verify that it appears instantly on the public Explore page.
+
+
+2.5 Emerging Technology Integration
+--------------------------------------------------------------------------------
+- Google Gemini Multimodal AI API (`@google/genai`): Integrated for advanced ornithological chat and image analysis. It processes uploaded bird photographs using visual feature extraction (bill shape, plumage patterns, coloration) and cross-references the Bantay Ibon database using Retrieval-Augmented Generation (RAG).
+- Supabase Cloud Database & Storage: Provides scalable PostgreSQL relational data storage and secure encrypted object storage buckets for user bird journal photos and attachments.
+- Server-Sent Events (SSE): Enables real-time streaming text responses from the AI avian assistant ("Birdie") directly into the browser chat interface.
+
+
+================================================================================
+PART 3 — TECHNICAL EXPLANATION
+================================================================================
+
+3.1 Android-to-Web Conversion Process
+--------------------------------------------------------------------------------
+1. Original Android Application Concept: The project originated as a native Android mobile field guide for Philippine birds, designed with Activities, SQLite local database storage, and Android UI layouts.
+2. Purpose of Web Conversion: Adapting the application into a responsive web app expands its accessibility, allowing users on desktop computers, tablets, and smartphones to access the guide instantly through any web browser without needing to install an APK file.
+3. Feature Identification: Core features (species catalog, conservation status, search, quizzes, emergency contacts, and wildlife laws) were mapped from the original mobile app structure.
+4. UI & Architectural Adaptation: Mobile screens were translated into responsive web pages using Tailwind CSS flexbox/grid layouts that adapt fluidly across screen sizes. SQLite was upgraded to a cloud-based Supabase PostgreSQL database to support multi-user synchronization, authentication, and cloud storage.
+5. New Web Capabilities Added: Multimodal AI bird photograph identification, streaming RAG chat with "Birdie", a private Bird Journal with photo uploads, and a comprehensive Admin Dashboard were developed specifically for the web platform.
+
+
+3.2 Technologies Used
+--------------------------------------------------------------------------------
+- Frontend: HTML5, JavaScript (ES modules), Tailwind CSS (for styling and responsive design), Lucide React (for icons).
+- Backend: Node.js & Express (`server.js`), providing secure API proxy routes for Gemini AI and administrative database actions.
+- Database & Auth: Supabase (`@supabase/supabase-js`), providing PostgreSQL cloud database tables, Row Level Security (RLS) policies, and JWT user authentication.
+- AI SDK: `@google/genai` (Google GenAI SDK) for Gemini multimodal content generation and streaming chat.
+- Build Tool: Vite (`vite`), for fast development bundling and production builds.
+
+
+3.3 How the System Works
+--------------------------------------------------------------------------------
+- Accessing the Website: Users visit the web application URL. The Express server serves the static frontend assets and middleware.
+- Displaying Pages & Information: Client-side JavaScript fetches published records from Supabase or through server API endpoints, rendering dynamic cards, tables, and profiles.
+- Processing User Actions: User clicks, searches, and form submissions trigger client-side validation and Supabase queries or backend API requests.
+- Authentication: Supabase Auth handles user sign-up and sign-in, issuing JWT access tokens stored securely in client session state.
+- Admin Dashboard Communication: Admin requests include authorization headers verified against Supabase RLS policies and admin tables before allowing database updates.
+
+
+3.4 Database Explanation (Supabase PostgreSQL)
+--------------------------------------------------------------------------------
+The database consists of relational tables including:
+- `species`: Stores bird profiles (common name, scientific name, conservation status, habitat, distribution, threats, description, image path, publish flag).
+- `conservation_resources`: Conservation guides and articles.
+- `wildlife_laws`: Republic Acts and legal penalties.
+- `emergency_contacts`: Rescue hotlines and agency numbers.
+- `help_articles`: FAQ and user guide entries.
+- `profiles`: User account details and roles (`user` or `admin`).
+- `favorites`: Bookmarked species per user.
+- `bird_journal_entries`: Private user sightings with observation dates, notes, and photo paths.
+- `quizzes`, `quiz_questions`, `quiz_options`, `quiz_answer_keys`: Educational quiz structure.
+- `quiz_attempts`, `quiz_attempt_answers`: User quiz scores and recorded answers.
+- `ai_conversations`, `ai_messages`: AI chat history and RAG conversation threads.
+
+
+3.5 Security and Data Management
+--------------------------------------------------------------------------------
+- User Authentication: Secure JWT token-based authentication via Supabase Auth.
+- API Key Protection: The Gemini API key is stored securely in environment variables on the backend server (`server.js`) and never exposed in the client-side JavaScript bundle.
+- Database Access Control: Row Level Security (RLS) policies ensure users can only modify their own journal entries and favorites, while administrative actions require verified admin privileges.
+- Input Validation: Strict server-side and client-side validation prevents malformed requests and unauthorized data modifications.
+
+
+3.6 Responsive Design
+--------------------------------------------------------------------------------
+Built with a mobile-first philosophy using Tailwind CSS utility classes, the layout automatically adjusts to screen size:
+- Desktop Computers: Multi-column grids, expansive dashboards, and side-by-side chat layouts.
+- Tablets & Mobile Phones: Collapsible navigation menus, single-column stacked cards, touch-friendly buttons, and optimized form inputs.
+
+
+================================================================================
+PART 4 — CONCLUSION
+================================================================================
+
+4.1 Overall System Capabilities
+Bantay Ibon successfully integrates biodiversity cataloging, AI-powered bird photo identification, interactive learning quizzes, private field journaling, emergency rescue directories, and a robust administrative control center into a unified web application.
+
+4.2 Benefits of the Web Application
+By converting the original Android field guide into a responsive web platform backed by Supabase and Google Gemini, Bantay Ibon provides universal browser accessibility, real-time cloud data synchronization, and cutting-edge AI assistance that significantly enhances environmental education and wildlife conservation efforts.
+
+4.3 How the Application Achieves Its Objectives
+Through intuitive navigation, rigorous database management, secure authentication, and advanced multimodal AI integration, Bantay Ibon fulfills its mission of empowering citizens, students, and conservationists to learn about, appreciate, and protect Philippine endangered birds.

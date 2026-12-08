@@ -42,6 +42,10 @@ import {
   resolveExploreBackUrl,
   hasConservationCardImage,
   sortConservationResourcesByImage,
+  buildFavoriteButtonState,
+  shouldHandleFavoriteBroadcast,
+  applyFavoriteSetChange,
+  shuffleQuizQuestions,
 } from './pure-logic.js';
 import { normalizeTheme } from '../services/theme-service.js';
 
@@ -718,4 +722,90 @@ test('hasConservationCardImage and sortConservationResourcesByImage place cards 
   assert.deepEqual(sortConservationResourcesByImage([]), []);
 });
 
+test('buildFavoriteButtonState, shouldHandleFavoriteBroadcast, and applyFavoriteSetChange work deterministically', () => {
+  const saved = buildFavoriteButtonState('Philippine Eagle', true);
+  assert.equal(saved.isFavorited, true);
+  assert.equal(saved.ariaPressed, 'true');
+  assert.equal(saved.ariaLabel, 'Remove Philippine Eagle from favorite species');
+  assert.equal(saved.title, 'Saved to Favorite Species');
+
+  const unsaved = buildFavoriteButtonState('Philippine Eagle', false);
+  assert.equal(unsaved.isFavorited, false);
+  assert.equal(unsaved.ariaPressed, 'false');
+  assert.equal(unsaved.ariaLabel, 'Save Philippine Eagle to favorite species');
+  assert.equal(unsaved.title, 'Save to Favorite Species');
+
+  assert.equal(shouldHandleFavoriteBroadcast({ speciesId: 'sp-1', senderId: 'tab-a' }, 'tab-a'), false);
+  assert.equal(shouldHandleFavoriteBroadcast({ speciesId: 'sp-1', senderId: 'tab-b' }, 'tab-a'), true);
+  assert.equal(shouldHandleFavoriteBroadcast({ fromPageShow: true }, 'tab-a'), true);
+  assert.equal(shouldHandleFavoriteBroadcast(null, 'tab-a'), true);
+
+  const initial = new Set(['sp-1']);
+  const added = applyFavoriteSetChange(initial, 'sp-2', true);
+  assert.equal(initial.has('sp-2'), false);
+  assert.equal(added.has('sp-1'), true);
+  assert.equal(added.has('sp-2'), true);
+
+  const removed = applyFavoriteSetChange(added, 'sp-1', false);
+  assert.equal(removed.has('sp-1'), false);
+  assert.equal(removed.has('sp-2'), true);
+});
+
+test('shuffleQuizQuestions deduplicates questions, avoids consecutive repeats, and preserves all items', () => {
+  assert.deepEqual(shuffleQuizQuestions([]), []);
+
+  const single = [{ id: 'q1', question_text: 'One' }];
+  assert.deepEqual(shuffleQuizQuestions(single).map((q) => q.id), ['q1']);
+
+  const withDupes = [
+    { id: 'q1', question_text: 'Q1' },
+    { id: 'q2', question_text: 'Q2' },
+    { id: 'q1', question_text: 'Q1 duplicate' },
+    { id: 'q3', question_text: 'Q3' },
+    { id: 'q4', question_text: 'Q4' },
+  ];
+  const game1 = shuffleQuizQuestions(withDupes);
+  assert.equal(game1.length, 4);
+  assert.deepEqual([...new Set(game1.map((q) => q.id))].sort(), ['q1', 'q2', 'q3', 'q4']);
+  // Input array must remain unmutated
+  assert.equal(withDupes.length, 5);
+
+  // Even with a pathological constant rng that would always produce the same permutation,
+  // consecutive games with >= 2 questions must never repeat the previous order.
+  const twoQuestions = [
+    { id: 'q1', question_text: 'Q1' },
+    { id: 'q2', question_text: 'Q2' },
+  ];
+  const constantRng = () => 0.99; // identity permutation under Fisher-Yates
+  const first = shuffleQuizQuestions(twoQuestions, { previousOrderIds: [], rng: constantRng });
+  assert.deepEqual(first.map((q) => q.id), ['q1', 'q2']);
+  const second = shuffleQuizQuestions(twoQuestions, {
+    previousOrderIds: first.map((q) => q.id),
+    rng: constantRng,
+  });
+  assert.deepEqual(second.map((q) => q.id), ['q2', 'q1']);
+  const third = shuffleQuizQuestions(twoQuestions, {
+    previousOrderIds: second.map((q) => q.id),
+    rng: constantRng,
+  });
+  assert.deepEqual(third.map((q) => q.id), ['q1', 'q2']);
+
+  // Verify 5-question consecutive games never repeat the previous order
+  const fiveQuestions = [
+    { id: 'a' },
+    { id: 'b' },
+    { id: 'c' },
+    { id: 'd' },
+    { id: 'e' },
+  ];
+  let prevIds = [];
+  for (let i = 0; i < 10; i += 1) {
+    const next = shuffleQuizQuestions(fiveQuestions, { previousOrderIds: prevIds });
+    const nextIds = next.map((q) => q.id);
+    assert.equal(nextIds.length, 5);
+    assert.deepEqual([...nextIds].sort(), ['a', 'b', 'c', 'd', 'e']);
+    assert.notDeepEqual(nextIds, prevIds);
+    prevIds = nextIds;
+  }
+});
 

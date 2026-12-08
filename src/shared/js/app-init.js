@@ -4,8 +4,15 @@ import { renderNavbar } from './components/navbar.js';
 import { renderFooter } from './components/footer.js';
 import { initFloatingAiWidget } from './components/ai-chat-widget.js';
 import { initScrollReveal } from './utils/scroll-reveal.js';
+import { detectRecoveryRedirectFromUrl } from './utils/pure-logic.js';
 
 export async function initPublicPage({ pageKey = 'home', enableWidget = true, speciesContext = null } = {}) {
+  const recoveryTarget = detectRecoveryRedirectFromUrl(window.location);
+  if (recoveryTarget) {
+    window.location.replace(recoveryTarget);
+    return { authContext: { session: null, user: null, profile: null }, widget: null };
+  }
+
   if (pageKey === 'quiz-session' || window.location.pathname.includes('quiz-session')) {
     enableWidget = false;
   }
@@ -20,6 +27,10 @@ export async function initPublicPage({ pageKey = 'home', enableWidget = true, sp
   }
 
   onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY' && !window.location.pathname.includes('reset-password')) {
+      window.location.replace('/src/pages/reset-password/reset-password.html');
+      return;
+    }
     if (event === 'SIGNED_OUT') {
       widget?.clearSessionOnSignOut?.();
       renderNavbar(pageKey);
@@ -30,3 +41,4 @@ export async function initPublicPage({ pageKey = 'home', enableWidget = true, sp
 
   return { authContext, widget };
 }
+

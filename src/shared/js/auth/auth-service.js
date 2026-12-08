@@ -1,4 +1,5 @@
 import supabase from '../supabase.js';
+import { parsePasswordRecoveryInput } from '../utils/pure-logic.js';
 
 export async function getSession() {
   const { data, error } = await supabase.auth.getSession();
@@ -102,6 +103,51 @@ export async function requestPasswordReset(email) {
   if (error) throw error;
 }
 
+export async function verifyRecoveryFromInput(rawInput) {
+  const parsed = parsePasswordRecoveryInput(rawInput);
+  if (parsed.kind === 'invalid' || parsed.kind === 'error') {
+    throw new Error(parsed.message);
+  }
+
+  if (parsed.kind === 'session_tokens') {
+    if (!parsed.refreshToken) {
+      throw new Error('This recovery URL is missing its refresh token. Please copy the full URL from your browser address bar or request a fresh link.');
+    }
+    const { data, error } = await supabase.auth.setSession({
+      access_token: parsed.accessToken,
+      refresh_token: parsed.refreshToken,
+    });
+    if (error) throw error;
+    if (!data?.session) {
+      throw new Error('Could not establish a recovery session from that URL. Please request a fresh recovery link.');
+    }
+    return data.session;
+  }
+
+  if (parsed.kind === 'token_hash') {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: parsed.tokenHash,
+      type: 'recovery',
+    });
+    if (error) throw error;
+    if (!data?.session) {
+      throw new Error('The recovery token is invalid or expired. Please request a fresh recovery link.');
+    }
+    return data.session;
+  }
+
+  if (parsed.kind === 'pkce_code') {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(parsed.code);
+    if (error) throw error;
+    if (!data?.session) {
+      throw new Error('The recovery authorization code has expired. Please request a fresh recovery link.');
+    }
+    return data.session;
+  }
+
+  throw new Error('Unsupported recovery link format.');
+}
+
 export async function updatePassword(newPassword) {
   const { data, error } = await supabase.auth.updateUser({
     password: newPassword,
@@ -115,3 +161,4 @@ export function onAuthStateChange(callback) {
     callback(event, session);
   });
 }
+

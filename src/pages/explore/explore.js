@@ -1,6 +1,8 @@
 import { initPublicPage } from '../../shared/js/app-init.js';
 import {
+  applyFavoriteSetChange,
   buildExploreUrl,
+  buildFavoriteButtonState,
   escapeHtml,
   filterAndSortSpecies,
   paginateItems,
@@ -18,6 +20,7 @@ const EXPLORE_NAV_STORAGE_KEY = 'bantay_ibon_explore_nav';
 
 let allSpecies = [];
 let favoriteIds = new Set();
+const pendingFavoriteIds = new Set();
 let currentUserId = null;
 let loadError = null;
 let hasRestoredScroll = false;
@@ -121,6 +124,14 @@ async function initExplore() {
   const gridEl = document.getElementById('explore-grid');
 
   gridEl?.addEventListener('click', (event) => {
+    const favBtn = event.target?.closest?.('[data-favorite-toggle]');
+    if (favBtn) {
+      event.preventDefault();
+      event.stopPropagation();
+      handleFavoriteToggle(favBtn);
+      return;
+    }
+
     const anchor = event.target?.closest?.('a[href*="species-detail.html"]');
     if (anchor) {
       saveExploreNavSnapshot({ restoreOnReturn: true });
@@ -205,10 +216,15 @@ async function initExplore() {
   loadError = speciesRes.error;
   renderResults({ syncUrl: true, restoreScroll: true });
 
-  subscribeFavoriteUpdates(async () => {
+  subscribeFavoriteUpdates(async (payload) => {
     if (!currentUserId) return;
+    if (payload && typeof payload.speciesId === 'string' && typeof payload.isFavorited === 'boolean') {
+      favoriteIds = applyFavoriteSetChange(favoriteIds, payload.speciesId, payload.isFavorited);
+      syncAllFavoriteButtons(gridEl);
+      return;
+    }
     favoriteIds = await fetchFavoriteSpeciesIds(currentUserId);
-    renderResults({ syncUrl: false });
+    syncAllFavoriteButtons(gridEl);
   });
 }
 
@@ -276,7 +292,6 @@ function renderResults({ syncUrl = true, pushHistory = false, restoreScroll = fa
     .join('');
 
   attachImageErrorHandlers(grid);
-  bindFavoriteButtons(grid);
   renderPagination(paginationEl, paged);
   if (restoreScroll) {
     maybeRestoreScrollPosition();
@@ -285,34 +300,68 @@ function renderResults({ syncUrl = true, pushHistory = false, restoreScroll = fa
   observeRevealElements(grid.parentElement || grid);
 }
 
-function bindFavoriteButtons(root) {
+function syncFavoriteButtonUi(btn, isFavorited) {
+  if (!btn) return;
+  const card = btn.closest('.bird-card');
+  const birdName = card?.querySelector('.bird-card__title')?.textContent?.trim() || 'species';
+  const nextState = buildFavoriteButtonState(birdName, isFavorited);
+
+  btn.classList.toggle('is-favorited', nextState.isFavorited);
+  btn.setAttribute('aria-pressed', nextState.ariaPressed);
+  btn.setAttribute('aria-label', nextState.ariaLabel);
+  btn.title = nextState.title;
+}
+
+function syncAllFavoriteButtons(root = document.getElementById('explore-grid')) {
+  if (!root) return;
   root.querySelectorAll('[data-favorite-toggle]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!currentUserId) {
-        showToast('Please sign in to save favorite species.', 'info');
-        return;
-      }
-      const speciesId = btn.getAttribute('data-favorite-toggle');
-      const isFav = favoriteIds.has(speciesId);
-      btn.disabled = true;
-      try {
-        if (isFav) {
-          await removeFavorite(currentUserId, speciesId);
-          favoriteIds.delete(speciesId);
-          showToast('Removed from your favorite species.', 'success');
-        } else {
-          await addFavorite(currentUserId, speciesId);
-          favoriteIds.add(speciesId);
-          showToast('Your favorite species has been saved.', 'success');
-        }
-        renderResults({ syncUrl: false });
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    });
+    const speciesId = btn.getAttribute('data-favorite-toggle');
+    if (!speciesId || pendingFavoriteIds.has(speciesId)) return;
+    syncFavoriteButtonUi(btn, favoriteIds.has(speciesId));
   });
+}
+
+async function handleFavoriteToggle(btn) {
+  if (!currentUserId) {
+    showToast('Please sign in to save favorite species.', 'info');
+    return;
+  }
+
+  const speciesId = btn.getAttribute('data-favorite-toggle');
+  if (!speciesId || pendingFavoriteIds.has(speciesId)) {
+    return;
+  }
+
+  const wasFavorited = favoriteIds.has(speciesId);
+  const nextFavorited = !wasFavorited;
+
+  pendingFavoriteIds.add(speciesId);
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+
+  // Immediately update local state and icon without re-rendering the grid
+  favoriteIds = applyFavoriteSetChange(favoriteIds, speciesId, nextFavorited);
+  syncFavoriteButtonUi(btn, nextFavorited);
+
+  try {
+    if (wasFavorited) {
+      await removeFavorite(currentUserId, speciesId);
+      showToast('Removed from your favorite species.', 'success');
+    } else {
+      await addFavorite(currentUserId, speciesId);
+      showToast('Your favorite species has been saved.', 'success');
+    }
+  } catch (err) {
+    // Roll back optimistic state on error without disturbing scroll or pagination
+    favoriteIds = applyFavoriteSetChange(favoriteIds, speciesId, wasFavorited);
+    syncFavoriteButtonUi(btn, wasFavorited);
+    showToast(err?.message || 'Unable to update your favorite species. Please try again.', 'error');
+  } finally {
+    pendingFavoriteIds.delete(speciesId);
+    btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+    syncFavoriteButtonUi(btn, favoriteIds.has(speciesId));
+  }
 }
 
 function renderPagination(container, paged) {

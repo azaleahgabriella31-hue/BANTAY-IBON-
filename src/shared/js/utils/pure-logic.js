@@ -1675,4 +1675,229 @@ export function sortConservationResourcesByImage(resources = []) {
   return [...withImages, ...withoutImages];
 }
 
+export function buildFavoriteButtonState(speciesName = 'species', isFavorited = false) {
+  const cleanName = String(speciesName || 'species').trim() || 'species';
+  const active = Boolean(isFavorited);
+  return {
+    isFavorited: active,
+    ariaPressed: active ? 'true' : 'false',
+    ariaLabel: active
+      ? `Remove ${cleanName} from favorite species`
+      : `Save ${cleanName} to favorite species`,
+    title: active ? 'Saved to Favorite Species' : 'Save to Favorite Species',
+  };
+}
 
+export function shouldHandleFavoriteBroadcast(payload, localSenderId) {
+  if (!payload || typeof payload !== 'object') return true;
+  if (payload.senderId && localSenderId && payload.senderId === localSenderId) {
+    return false;
+  }
+  return true;
+}
+
+export function applyFavoriteSetChange(favoriteIds, speciesId, shouldFavorite) {
+  const next = new Set(favoriteIds instanceof Set ? favoriteIds : Array.isArray(favoriteIds) ? favoriteIds : []);
+  if (!speciesId) return next;
+  if (shouldFavorite) {
+    next.add(speciesId);
+  } else {
+    next.delete(speciesId);
+  }
+  return next;
+}
+
+export function shuffleQuizQuestions(questions = [], { previousOrderIds = [], rng = Math.random } = {}) {
+  if (!Array.isArray(questions) || questions.length === 0) return [];
+
+  // Ensure each question appears only once per game
+  const seenIds = new Set();
+  const unique = [];
+  for (const q of questions) {
+    if (!q || !q.id) continue;
+    const key = String(q.id);
+    if (seenIds.has(key)) continue;
+    seenIds.add(key);
+    unique.push(q);
+  }
+
+  if (unique.length <= 1) {
+    return unique;
+  }
+
+  const prevIds = Array.isArray(previousOrderIds) ? previousOrderIds.map((id) => String(id)) : [];
+  const matchesPrevious = (list) => {
+    if (prevIds.length !== list.length) return false;
+    for (let i = 0; i < list.length; i += 1) {
+      if (String(list[i].id) !== prevIds[i]) return false;
+    }
+    return true;
+  };
+
+  const fisherYates = (arr) => {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const rand = typeof rng === 'function' ? Number(rng()) : Math.random();
+      const clamped = Number.isFinite(rand) ? Math.min(0.999999999999, Math.max(0, rand)) : 0;
+      const j = Math.floor(clamped * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  };
+
+  let shuffled = fisherYates(unique);
+  let attempts = 0;
+  while (matchesPrevious(shuffled) && attempts < 8) {
+    shuffled = fisherYates(unique);
+    attempts += 1;
+  }
+
+  // Deterministic guarantee when length >= 2 if RNG happened to reproduce previous order
+  if (matchesPrevious(shuffled)) {
+    const rotated = [...shuffled.slice(1), shuffled[0]];
+    shuffled = rotated;
+  }
+
+  return shuffled;
+}
+
+export function extractAuthUrlError(locationObj) {
+  if (!locationObj) return null;
+  let search = '';
+  let hash = '';
+  if (typeof locationObj === 'string') {
+    try {
+      const parsed = new URL(locationObj, 'https://bantay-ibon.local');
+      search = parsed.search || '';
+      hash = parsed.hash || '';
+    } catch {
+      return null;
+    }
+  } else {
+    search = String(locationObj.search || '');
+    hash = String(locationObj.hash || '');
+  }
+
+  const searchParams = new URLSearchParams(search.replace(/^\?/, ''));
+  const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+
+  const errorCode =
+    hashParams.get('error_code') ||
+    searchParams.get('error_code') ||
+    hashParams.get('error') ||
+    searchParams.get('error') ||
+    '';
+  const errorDesc =
+    hashParams.get('error_description') ||
+    searchParams.get('error_description') ||
+    '';
+
+  if (!errorCode && !errorDesc) return null;
+
+  return {
+    code: errorCode || 'auth_error',
+    message:
+      errorDesc ||
+      'This password reset link is invalid or has expired. Please request a new recovery link.',
+  };
+}
+
+export function parsePasswordRecoveryInput(rawInput) {
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) {
+    return { kind: 'invalid', message: 'Please paste a password recovery link or URL.' };
+  }
+
+  let searchParams = new URLSearchParams();
+  let hashParams = new URLSearchParams();
+
+  if (trimmed.startsWith('#')) {
+    hashParams = new URLSearchParams(trimmed.slice(1));
+  } else if (trimmed.startsWith('?')) {
+    searchParams = new URLSearchParams(trimmed.slice(1));
+  } else if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+    try {
+      const parsed = new URL(trimmed, 'https://bantay-ibon.local');
+      searchParams = new URLSearchParams(parsed.search.replace(/^\?/, ''));
+      hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+    } catch {
+      return { kind: 'invalid', message: 'Invalid recovery link format.' };
+    }
+  } else if (trimmed.includes('=')) {
+    searchParams = new URLSearchParams(trimmed);
+  } else {
+    return { kind: 'invalid', message: 'No valid password recovery token was found in that link.' };
+  }
+
+  const errorCode =
+    hashParams.get('error_code') ||
+    searchParams.get('error_code') ||
+    hashParams.get('error') ||
+    searchParams.get('error');
+  const errorDesc =
+    hashParams.get('error_description') ||
+    searchParams.get('error_description');
+  if (errorCode || errorDesc) {
+    return {
+      kind: 'error',
+      message: errorDesc || 'This password reset link is invalid or has expired. Please request a fresh recovery link.',
+    };
+  }
+
+  const accessToken = hashParams.get('access_token') || searchParams.get('access_token');
+  const refreshToken = hashParams.get('refresh_token') || searchParams.get('refresh_token') || '';
+  if (accessToken) {
+    return {
+      kind: 'session_tokens',
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  const tokenHash =
+    searchParams.get('token_hash') ||
+    hashParams.get('token_hash') ||
+    searchParams.get('token') ||
+    hashParams.get('token');
+  if (tokenHash) {
+    return {
+      kind: 'token_hash',
+      tokenHash,
+    };
+  }
+
+  const code = searchParams.get('code') || hashParams.get('code');
+  if (code) {
+    return {
+      kind: 'pkce_code',
+      code,
+    };
+  }
+
+  return { kind: 'invalid', message: 'No valid password recovery token was found in that link.' };
+}
+
+export function detectRecoveryRedirectFromUrl(locationObj) {
+  if (!locationObj) return null;
+  const pathname = String(locationObj.pathname || '');
+  if (pathname.includes('reset-password')) return null;
+
+  const search = String(locationObj.search || '');
+  const hash = String(locationObj.hash || '');
+  const searchParams = new URLSearchParams(search.replace(/^\?/, ''));
+  const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+
+  const type = hashParams.get('type') || searchParams.get('type') || '';
+  const hasRecoveryTokens = Boolean(
+    hashParams.get('access_token') ||
+      searchParams.get('token_hash') ||
+      hashParams.get('token_hash')
+  );
+
+  if (type === 'recovery' && (hasRecoveryTokens || searchParams.get('code') || hashParams.get('error'))) {
+    return `/src/pages/reset-password/reset-password.html${search}${hash}`;
+  }
+  return null;
+}

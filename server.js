@@ -1254,6 +1254,18 @@ ${rag.contextText ? `Bantay Ibon Database Context:\n${rag.contextText}` : 'No sp
     return res.json({ title: newTitle });
   });
 
+  app.get(['/reset-password', '/reset-password/', '/reset-password.html'], (req, res) => {
+    const qsIdx = req.originalUrl.indexOf('?');
+    const qs = qsIdx >= 0 ? req.originalUrl.slice(qsIdx) : '';
+    res.redirect(302, `/src/pages/reset-password/reset-password.html${qs}`);
+  });
+
+  app.get(['/forgot-password', '/forgot-password/', '/forgot-password.html'], (req, res) => {
+    const qsIdx = req.originalUrl.indexOf('?');
+    const qs = qsIdx >= 0 ? req.originalUrl.slice(qsIdx) : '';
+    res.redirect(302, `/src/pages/forgot-password/forgot-password.html${qs}`);
+  });
+
   if (IS_PROD) {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));

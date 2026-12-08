@@ -1,4 +1,4 @@
-import { buildSpeciesDetailUrl, escapeHtml } from '../utils/pure-logic.js';
+import { buildFavoriteButtonState, buildSpeciesDetailUrl, escapeHtml } from '../utils/pure-logic.js';
 import { getBirdImageUrl } from '../services/species-service.js';
 import { renderStatusLabel } from './status-badge.js';
 import { renderImageWithFallback } from './image-loader.js';
@@ -19,16 +19,16 @@ export function renderBirdCard(species, options = {}) {
   const imgUrl = species.image_path ? getBirdImageUrl(species.image_path) : '';
   const alt = species.image_alt || `${species.common_name} (${species.scientific_name || 'Philippine bird'})`;
   const detailUrl = buildSpeciesDetailUrl(species.id, returnUrl);
-  const safeName = escapeHtml(species.common_name || 'species');
+  const favState = buildFavoriteButtonState(species.common_name || 'species', isFavorited);
 
   const favButtonHtml = showFavoriteBtn
     ? `<button
          type="button"
-         class="bird-fav-btn bird-fav-btn--icon-only${isFavorited ? ' is-favorited' : ''}"
+         class="bird-fav-btn bird-fav-btn--icon-only${favState.isFavorited ? ' is-favorited' : ''}"
          data-favorite-toggle="${escapeHtml(species.id)}"
-         aria-pressed="${isFavorited ? 'true' : 'false'}"
-         aria-label="${isFavorited ? `Remove ${safeName} from favorite species` : `Save ${safeName} to favorite species`}"
-         title="${isFavorited ? 'Saved to Favorite Species' : 'Save to Favorite Species'}"
+         aria-pressed="${favState.ariaPressed}"
+         aria-label="${escapeHtml(favState.ariaLabel)}"
+         title="${escapeHtml(favState.title)}"
        >
          ${BIRD_ICON_SVG}
        </button>`

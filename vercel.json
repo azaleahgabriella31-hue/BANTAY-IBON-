@@ -1,8 +1,15 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/reset-password", "destination": "/src/pages/reset-password/reset-password.html", "permanent": false },
+    { "source": "/reset-password.html", "destination": "/src/pages/reset-password/reset-password.html", "permanent": false },
+    { "source": "/forgot-password", "destination": "/src/pages/forgot-password/forgot-password.html", "permanent": false },
+    { "source": "/forgot-password.html", "destination": "/src/pages/forgot-password/forgot-password.html", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.js" },
     { "source": "/", "destination": "/src/pages/home/home.html" }
   ]
 }
+

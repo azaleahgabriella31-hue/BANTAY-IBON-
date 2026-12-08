@@ -1,4 +1,5 @@
 import supabase, { formatSupabaseError } from '../supabase.js';
+import { shouldHandleFavoriteBroadcast } from '../utils/pure-logic.js';
 
 export async function fetchUserFavorites(userId) {
   if (!userId) return { data: [], error: null };
@@ -27,10 +28,14 @@ export async function fetchFavoriteSpeciesIds(userId) {
 
 const FAVORITES_SYNC_CHANNEL = 'bantay-ibon-favorites-sync';
 const FAVORITES_SYNC_KEY = 'bantay_ibon_favorites_updated_at';
+const FAVORITE_TAB_ID =
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `tab_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
 export function broadcastFavoriteUpdate(speciesId, isFavorited) {
   if (typeof window === 'undefined') return;
-  const payload = { speciesId, isFavorited, ts: Date.now() };
+  const payload = { speciesId, isFavorited, senderId: FAVORITE_TAB_ID, ts: Date.now() };
   try {
     if ('BroadcastChannel' in window) {
       const ch = new BroadcastChannel(FAVORITES_SYNC_CHANNEL);
@@ -54,7 +59,9 @@ export function subscribeFavoriteUpdates(onChange) {
     if ('BroadcastChannel' in window) {
       ch = new BroadcastChannel(FAVORITES_SYNC_CHANNEL);
       ch.addEventListener('message', (event) => {
-        onChange(event.data || null);
+        const payload = event.data || null;
+        if (!shouldHandleFavoriteBroadcast(payload, FAVORITE_TAB_ID)) return;
+        onChange(payload);
       });
     }
   } catch {
@@ -64,7 +71,9 @@ export function subscribeFavoriteUpdates(onChange) {
   const onStorage = (event) => {
     if (event.key !== FAVORITES_SYNC_KEY || !event.newValue) return;
     try {
-      onChange(JSON.parse(event.newValue));
+      const payload = JSON.parse(event.newValue);
+      if (!shouldHandleFavoriteBroadcast(payload, FAVORITE_TAB_ID)) return;
+      onChange(payload);
     } catch {
       onChange(null);
     }
@@ -87,20 +96,29 @@ export function subscribeFavoriteUpdates(onChange) {
 }
 
 export async function addFavorite(userId, speciesId) {
+  if (!userId || !speciesId) {
+    throw new Error('Unable to save this species to your favorites.');
+  }
   const { data, error } = await supabase
     .from('favorites')
-    .insert({ user_id: userId, species_id: speciesId })
+    .upsert(
+      { user_id: userId, species_id: speciesId },
+      { onConflict: 'user_id,species_id', ignoreDuplicates: true }
+    )
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) {
     throw new Error(formatSupabaseError(error, 'Unable to save this species to your favorites.'));
   }
   broadcastFavoriteUpdate(speciesId, true);
-  return data;
+  return data || { user_id: userId, species_id: speciesId };
 }
 
 export async function removeFavorite(userId, speciesId) {
+  if (!userId || !speciesId) {
+    throw new Error('Unable to remove this species from favorites.');
+  }
   const { error } = await supabase
     .from('favorites')
     .delete()
@@ -112,3 +130,4 @@ export async function removeFavorite(userId, speciesId) {
   }
   broadcastFavoriteUpdate(speciesId, false);
 }
+
