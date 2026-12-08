@@ -13,6 +13,10 @@ import {
   getNextAdminTheme,
   getAdminThemeToggleMeta,
   buildTrendBuckets,
+  formatSpeciesOptionLabel,
+  filterSpeciesOptions,
+  findSpeciesById,
+  buildQuizQuestionSavePayload,
 } from './admin-logic.js';
 
 test('getUserInitials derives crisp initials from names and emails', () => {
@@ -164,4 +168,67 @@ test('buildTrendBuckets strictly excludes future dates across monthly, daily, we
     assert.ok(Number(b.key) <= 2026, `Future year leaked: ${b.key}`);
   }
 });
+
+test('species dropdown helpers sort, filter dynamically, format labels, and look up by ID', () => {
+  const species = [
+    { id: 'sp-2', common_name: 'Sulu Hornbill', scientific_name: 'Anthracoceros montani', conservation_status: 'Critically Endangered', is_published: true },
+    { id: 'sp-1', common_name: 'Cebu Flowerpecker', scientific_name: 'Dicaeum quadricolor', conservation_status: 'Critically Endangered', is_published: false },
+    { id: 'sp-3', common_name: 'Philippine Eagle', scientific_name: 'Pithecophaga jefferyi', conservation_status: 'Critically Endangered', is_published: true },
+  ];
+
+  // Unfiltered sorted alphabetically by common_name
+  const allSorted = filterSpeciesOptions(species, '');
+  assert.deepEqual(allSorted.map((s) => s.id), ['sp-1', 'sp-3', 'sp-2']);
+
+  // Dynamic filtering by common_name and scientific_name
+  assert.deepEqual(filterSpeciesOptions(species, 'eagle').map((s) => s.id), ['sp-3']);
+  assert.deepEqual(filterSpeciesOptions(species, 'dicaeum').map((s) => s.id), ['sp-1']);
+  assert.deepEqual(filterSpeciesOptions(species, '   HORNBILL  ').map((s) => s.id), ['sp-2']);
+  assert.deepEqual(filterSpeciesOptions(species, 'nonexistent-bird'), []);
+
+  // Formatting label
+  const formatted = formatSpeciesOptionLabel(species[2]);
+  assert.equal(formatted.commonName, 'Philippine Eagle');
+  assert.equal(formatted.scientificName, 'Pithecophaga jefferyi');
+  assert.equal(formatted.displayText, 'Philippine Eagle (Pithecophaga jefferyi)');
+  assert.equal(formatted.isPublished, true);
+  assert.equal(formatSpeciesOptionLabel(species[1]).isPublished, false);
+
+  // Lookup by ID
+  assert.equal(findSpeciesById(species, 'sp-3')?.common_name, 'Philippine Eagle');
+  assert.equal(findSpeciesById(species, null), null);
+  assert.equal(findSpeciesById(species, 'missing-id'), null);
+});
+
+test('buildQuizQuestionSavePayload handles optional nullable species_id cleanly', () => {
+  const withSpecies = buildQuizQuestionSavePayload({
+    questionText: '  What is the national bird? ',
+    questionType: 'multiple_choice',
+    difficulty: 'easy',
+    speciesId: 'a0000000-0000-0000-0000-000000000001',
+    isActive: true,
+    explanation: '  Declared in 1995.  ',
+  });
+  assert.equal(withSpecies.species_id, 'a0000000-0000-0000-0000-000000000001');
+  assert.equal(withSpecies.question_text, 'What is the national bird?');
+  assert.equal(withSpecies.explanation, 'Declared in 1995.');
+
+  const generalQuestion = buildQuizQuestionSavePayload({
+    questionText: 'Which Republic Act protects wildlife?',
+    questionType: 'multiple_choice',
+    difficulty: 'hard',
+    speciesId: null,
+    isActive: false,
+    explanation: '',
+  });
+  assert.equal(generalQuestion.species_id, null);
+  assert.equal(generalQuestion.explanation, null);
+
+  const clearedSpecies = buildQuizQuestionSavePayload({
+    questionText: 'General question',
+    speciesId: '   ',
+  });
+  assert.equal(clearedSpecies.species_id, null);
+});
+
 

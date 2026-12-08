@@ -1,13 +1,18 @@
 import { mountAdminShell } from '../admin-shell.js';
 import { escapeHtml } from '../../shared/js/utils/pure-logic.js';
-import { filterAdminQuizQuestions } from '../../shared/js/utils/admin-logic.js';
+import {
+  buildQuizQuestionSavePayload,
+  filterAdminQuizQuestions,
+} from '../../shared/js/utils/admin-logic.js';
 import {
   adminListQuizQuestions,
+  adminListSpeciesOptions,
   adminSaveQuizQuestion,
   adminDeleteQuizQuestion,
   adminSaveTableRow,
 } from '../../shared/js/services/admin-service.js';
 import { openModal, closeModal } from '../../shared/js/components/modal.js';
+import { mountSpeciesDropdown } from '../../shared/js/components/species-dropdown.js';
 import { showToast } from '../../shared/js/components/toast.js';
 
 let questions = [];
@@ -132,6 +137,7 @@ function renderTable(mainEl) {
         <thead>
           <tr>
             <th>Question</th>
+            <th>Related Species</th>
             <th>Type</th>
             <th>Difficulty</th>
             <th>Options</th>
@@ -144,9 +150,13 @@ function renderTable(mainEl) {
             .map((q) => {
               const typeLabel = q.question_type === 'true_false' ? 'True / False' : 'Multiple Choice';
               const shortTitle = String(q.question_text || 'Question').slice(0, 40);
+              const speciesCell = q.species_name
+                ? `<span class="quiz-species-name">${escapeHtml(q.species_name)}</span>`
+                : '<span class="quiz-species-general">General</span>';
               return `
                 <tr>
-                  <td style="max-width:380px; color:var(--adm-ivory); font-weight:500;">${escapeHtml(q.question_text)}</td>
+                  <td style="max-width:340px; color:var(--adm-ivory); font-weight:500;">${escapeHtml(q.question_text)}</td>
+                  <td>${speciesCell}</td>
                   <td>${escapeHtml(typeLabel)}</td>
                   <td style="text-transform:capitalize;">${escapeHtml(q.difficulty || 'easy')}</td>
                   <td class="tabular-nums">${(q.options || []).length}</td>
@@ -238,8 +248,13 @@ function openQuestionModal(existing, mainEl) {
         { text: '', isCorrect: false },
       ];
 
+  let speciesDropdown = null;
+
   openModal({
     title: existing ? 'Edit Quiz Question' : 'Add Quiz Question',
+    onClose: () => {
+      speciesDropdown?.destroy();
+    },
     bodyHtml: `
       <form id="quiz-crud-form" style="display:flex; flex-direction:column; gap:14px;">
         <div class="form-group">
@@ -264,6 +279,8 @@ function openQuestionModal(existing, mainEl) {
             </select>
           </div>
         </div>
+
+        <div id="q-species-host"></div>
 
         <div class="form-group">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -301,6 +318,15 @@ function openQuestionModal(existing, mainEl) {
         </div>
       </form>
     `,
+  });
+
+  speciesDropdown = mountSpeciesDropdown({
+    container: document.getElementById('q-species-host'),
+    id: 'q-species',
+    label: 'Related Species (Optional)',
+    placeholder: 'Search and select a species...',
+    initialSpeciesId: existing?.species_id || null,
+    fetchSpecies: adminListSpeciesOptions,
   });
 
   const typeSelect = document.getElementById('q-type');
@@ -399,13 +425,14 @@ function openQuestionModal(existing, mainEl) {
     try {
       await adminSaveQuizQuestion({
         id: existing?.id || null,
-        questionPayload: {
-          question_text: document.getElementById('q-text').value.trim(),
-          question_type: typeSelect.value,
+        questionPayload: buildQuizQuestionSavePayload({
+          questionText: document.getElementById('q-text').value,
+          questionType: typeSelect.value,
           difficulty: document.getElementById('q-diff').value,
-          is_active: document.getElementById('q-active').checked,
-          explanation: document.getElementById('q-explanation').value.trim() || null,
-        },
+          speciesId: speciesDropdown?.getSelectedId() || null,
+          isActive: document.getElementById('q-active').checked,
+          explanation: document.getElementById('q-explanation').value,
+        }),
         optionsList: draftOptions.map((o) => o.text.trim()).filter(Boolean),
         correctIndex: correctIdx,
       });

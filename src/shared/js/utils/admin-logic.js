@@ -86,9 +86,80 @@ export function filterAdminQuizQuestions(questions = [], { searchTerm = '', diff
     if (diff !== 'all' && String(item.difficulty || '').toLowerCase() !== diff) return false;
     if (act === 'active' && !item.is_active) return false;
     if (act === 'inactive' && item.is_active) return false;
-    if (q && !String(item.question_text || '').toLowerCase().includes(q)) return false;
+    if (q) {
+      const hay = `${item.question_text || ''} ${item.species_name || ''} ${item.species_scientific_name || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
+}
+
+export function formatSpeciesOptionLabel(species) {
+  if (!species || typeof species !== 'object') {
+    return {
+      id: '',
+      commonName: '',
+      scientificName: '',
+      displayText: '',
+      isPublished: true,
+    };
+  }
+  const commonName = String(species.common_name || '').trim() || 'Unnamed Species';
+  const scientificName = String(species.scientific_name || '').trim();
+  const displayText = scientificName ? `${commonName} (${scientificName})` : commonName;
+  return {
+    id: String(species.id || ''),
+    commonName,
+    scientificName,
+    displayText,
+    isPublished: species.is_published !== false,
+  };
+}
+
+export function filterSpeciesOptions(speciesList = [], query = '') {
+  const list = Array.isArray(speciesList) ? speciesList.filter((sp) => sp && sp.id) : [];
+  const sorted = [...list].sort((a, b) =>
+    String(a.common_name || '').localeCompare(String(b.common_name || ''), undefined, { sensitivity: 'base' })
+  );
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return sorted;
+
+  return sorted.filter((sp) => {
+    const common = String(sp.common_name || '').toLowerCase();
+    const sci = String(sp.scientific_name || '').toLowerCase();
+    const status = String(sp.conservation_status || '').toLowerCase();
+    return common.includes(q) || sci.includes(q) || status.includes(q);
+  });
+}
+
+export function findSpeciesById(speciesList = [], speciesId = null) {
+  if (!speciesId) return null;
+  const target = String(speciesId).trim();
+  if (!target) return null;
+  const list = Array.isArray(speciesList) ? speciesList : [];
+  return list.find((sp) => sp && String(sp.id) === target) || null;
+}
+
+export function buildQuizQuestionSavePayload({
+  questionText = '',
+  questionType = 'multiple_choice',
+  difficulty = 'easy',
+  speciesId = null,
+  isActive = true,
+  explanation = '',
+} = {}) {
+  const cleanSpeciesId = typeof speciesId === 'string' ? speciesId.trim() : '';
+  const cleanExplanation = typeof explanation === 'string' ? explanation.trim() : '';
+  return {
+    question_text: String(questionText || '').trim(),
+    question_type: questionType === 'true_false' ? 'true_false' : 'multiple_choice',
+    difficulty: ['easy', 'medium', 'hard'].includes(String(difficulty || '').toLowerCase())
+      ? String(difficulty).toLowerCase()
+      : 'easy',
+    species_id: cleanSpeciesId || null,
+    is_active: Boolean(isActive),
+    explanation: cleanExplanation || null,
+  };
 }
 
 export function formatAdminRelativeDate(isoString) {

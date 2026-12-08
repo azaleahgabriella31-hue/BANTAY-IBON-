@@ -59,6 +59,20 @@ export async function adminListSpecies() {
   return { data: data || [], error: null };
 }
 
+export async function adminListSpeciesOptions() {
+  const { data, error } = await supabase
+    .from('species')
+    .select('id, common_name, scientific_name, conservation_status, is_published')
+    .order('common_name', { ascending: true });
+  if (error) {
+    return {
+      data: [],
+      error: formatSupabaseError(error, 'Unable to load the species list. Please try again.'),
+    };
+  }
+  return { data: data || [], error: null };
+}
+
 export async function adminUploadSpeciesImage(file) {
   const validation = validateUploadFile(file, { allowDocuments: false });
   if (!validation.valid) throw new Error(validation.error);
@@ -98,15 +112,21 @@ export async function adminListQuizQuestions() {
   if (qErr) return { data: [], error: formatSupabaseError(qErr, 'Unable to load quiz questions.') };
 
   const qIds = (questions || []).map((q) => q.id);
+  const speciesIds = [...new Set((questions || []).map((q) => q.species_id).filter(Boolean))];
   let options = [];
   let keys = [];
+  let speciesRows = [];
   if (qIds.length > 0) {
-    const [optRes, keyRes] = await Promise.all([
+    const [optRes, keyRes, spRes] = await Promise.all([
       supabase.from('quiz_options').select('*').in('question_id', qIds).order('sort_order', { ascending: true }),
       supabase.from('quiz_answer_keys').select('*').in('question_id', qIds),
+      speciesIds.length > 0
+        ? supabase.from('species').select('id, common_name, scientific_name').in('id', speciesIds)
+        : Promise.resolve({ data: [] }),
     ]);
     options = optRes.data || [];
     keys = keyRes.data || [];
+    speciesRows = spRes.data || [];
   }
 
   const optMap = new Map();
@@ -115,13 +135,19 @@ export async function adminListQuizQuestions() {
     optMap.get(o.question_id).push(o);
   }
   const keyMap = new Map(keys.map((k) => [k.question_id, k]));
+  const speciesMap = new Map(speciesRows.map((s) => [s.id, s]));
 
   return {
-    data: (questions || []).map((q) => ({
-      ...q,
-      options: optMap.get(q.id) || [],
-      answer_key: keyMap.get(q.id) || null,
-    })),
+    data: (questions || []).map((q) => {
+      const sp = q.species_id ? speciesMap.get(q.species_id) : null;
+      return {
+        ...q,
+        species_name: sp?.common_name || null,
+        species_scientific_name: sp?.scientific_name || null,
+        options: optMap.get(q.id) || [],
+        answer_key: keyMap.get(q.id) || null,
+      };
+    }),
     error: null,
   };
 }
