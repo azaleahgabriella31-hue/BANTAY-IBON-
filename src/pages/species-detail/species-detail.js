@@ -1,5 +1,5 @@
 import { initPublicPage } from '../../shared/js/app-init.js';
-import { escapeHtml, sanitizeUrl } from '../../shared/js/utils/pure-logic.js';
+import { escapeHtml, resolveExploreBackUrl, sanitizeUrl } from '../../shared/js/utils/pure-logic.js';
 import { fetchSpeciesById, getBirdImageUrl } from '../../shared/js/services/species-service.js';
 import { addFavorite, fetchFavoriteSpeciesIds, removeFavorite, subscribeFavoriteUpdates } from '../../shared/js/services/favorites-service.js';
 import { renderStatusLabel } from '../../shared/js/components/status-badge.js';
@@ -34,6 +34,47 @@ function renderSectionGroup(heading, cards) {
 async function initSpeciesDetail() {
   const params = new URLSearchParams(window.location.search);
   const speciesId = params.get('id');
+  const returnParam = params.get('return') || '';
+  const EXPLORE_NAV_STORAGE_KEY = 'bantay_ibon_explore_nav';
+
+  let savedExploreUrl = '';
+  try {
+    const rawSaved = window.sessionStorage.getItem(EXPLORE_NAV_STORAGE_KEY);
+    if (rawSaved) {
+      const parsedSaved = JSON.parse(rawSaved);
+      if (parsedSaved && typeof parsedSaved.url === 'string') {
+        savedExploreUrl = parsedSaved.url;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  const backExploreUrl = resolveExploreBackUrl({
+    returnParam,
+    referrer: document.referrer || '',
+    savedExploreUrl,
+  });
+
+  const markExploreScrollRestore = () => {
+    try {
+      const rawSaved = window.sessionStorage.getItem(EXPLORE_NAV_STORAGE_KEY);
+      if (!rawSaved) return;
+      const parsedSaved = JSON.parse(rawSaved);
+      if (parsedSaved && parsedSaved.url === backExploreUrl) {
+        parsedSaved.restoreOnReturn = true;
+        window.sessionStorage.setItem(EXPLORE_NAV_STORAGE_KEY, JSON.stringify(parsedSaved));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const topBackLink = document.getElementById('back-to-explore-link');
+  if (topBackLink) {
+    topBackLink.setAttribute('href', backExploreUrl);
+    topBackLink.addEventListener('click', markExploreScrollRestore);
+  }
 
   const { data: species, error } = await fetchSpeciesById(speciesId);
   const { authContext, widget } = await initPublicPage({
@@ -47,9 +88,10 @@ async function initSpeciesDetail() {
       <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">Species Profile Unavailable</h1>
         <p class="empty-state__desc">${escapeHtml(error || 'This species record could not be loaded.')}</p>
-        <a href="/src/pages/explore/explore.html" class="btn btn-primary" style="margin-top:8px;">Return to Explore Birds</a>
+        <a href="${escapeHtml(backExploreUrl)}" id="error-back-explore-link" class="btn btn-primary" style="margin-top:8px;">Return to Explore Birds</a>
       </div>
     `;
+    document.getElementById('error-back-explore-link')?.addEventListener('click', markExploreScrollRestore);
     observeRevealElements(root);
     return;
   }

@@ -5,10 +5,12 @@ import {
   computeAdminArchiveSummary,
   filterAdminSpecies,
 } from '../../shared/js/utils/admin-logic.js';
-import { fetchDashboardOverviewStats } from '../../shared/js/services/admin-service.js';
+import { fetchDashboardOverviewStats, fetchRegularUsersCount } from '../../shared/js/services/admin-service.js';
 import { renderStatusLabel } from '../../shared/js/components/status-badge.js';
+import supabase from '../../shared/js/supabase.js';
 
 let activeStatusFilter = 'all';
+let overviewSubscriptionsBound = false;
 
 mountAdminShell('dashboard', async (mainEl) => {
   mainEl.innerHTML = `
@@ -91,7 +93,7 @@ mountAdminShell('dashboard', async (mainEl) => {
           <div class="overview-kpi-card__label">Registered Users</div>
           <div class="overview-kpi-card__sub">Community accounts &amp; learners</div>
         </div>
-        <div class="overview-kpi-card__value">${fmt(stats.totalUsers)}</div>
+        <div class="overview-kpi-card__value" id="overview-registered-users-count">${fmt(stats.totalUsers)}</div>
       </article>
 
       <article class="overview-kpi-card">
@@ -243,4 +245,51 @@ mountAdminShell('dashboard', async (mainEl) => {
   });
 
   renderRecentSpeciesList();
+
+  async function refreshRegularUsersCount() {
+    const countEl = document.getElementById('overview-registered-users-count');
+    if (!countEl) return;
+    const latestCount = await fetchRegularUsersCount();
+    if (latestCount !== null && countEl.isConnected) {
+      countEl.textContent = fmt(latestCount);
+    }
+  }
+
+  if (!overviewSubscriptionsBound) {
+    overviewSubscriptionsBound = true;
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        refreshRegularUsersCount();
+      }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        refreshRegularUsersCount();
+      }
+    });
+
+    try {
+      const channel = supabase
+        .channel('overview-regular-users-count')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+          refreshRegularUsersCount();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_users' }, () => {
+          refreshRegularUsersCount();
+        })
+        .subscribe();
+
+      window.addEventListener('pagehide', () => {
+        try {
+          supabase.removeChannel(channel);
+        } catch {
+          // Ignore cleanup errors on unload
+        }
+      });
+    } catch {
+      // Realtime optional fallback: visibilitychange and pageshow still refresh the count
+    }
+  }
 });

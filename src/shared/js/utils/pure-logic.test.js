@@ -36,6 +36,10 @@ import {
   evaluateInitialReveal,
   isCompletelyOutsideViewport,
   isNearPageBottom,
+  parseExploreUrlState,
+  buildExploreUrl,
+  buildSpeciesDetailUrl,
+  resolveExploreBackUrl,
 } from './pure-logic.js';
 import { normalizeTheme } from '../services/theme-service.js';
 
@@ -633,3 +637,52 @@ test('evaluateInitialReveal and isCompletelyOutsideViewport support bidirectiona
   assert.equal(isNearPageBottom({ innerHeight: 900, scrollY: 1080, scrollHeight: 2000 }), true);
   assert.equal(isNearPageBottom({ innerHeight: 900, scrollY: 500, scrollHeight: 2000 }), false);
 });
+
+test('Explore URL state helpers preserve page, search, filters, and safe return links', () => {
+  assert.deepEqual(parseExploreUrlState(''), {
+    page: 1,
+    query: '',
+    status: 'all',
+    sort: 'name-asc',
+  });
+
+  assert.deepEqual(parseExploreUrlState('?page=7&q=eagle&status=Endangered&sort=status'), {
+    page: 7,
+    query: 'eagle',
+    status: 'Endangered',
+    sort: 'status',
+  });
+
+  assert.deepEqual(parseExploreUrlState('?page=-3&sort=invalid'), {
+    page: 1,
+    query: '',
+    status: 'all',
+    sort: 'name-asc',
+  });
+
+  assert.equal(buildExploreUrl({ page: 1, query: '', status: 'all', sort: 'name-asc' }), '/src/pages/explore/explore.html');
+  const url = buildExploreUrl({ page: 7, query: 'hornbill', status: 'Vulnerable', sort: 'name-desc' });
+  assert.equal(url, '/src/pages/explore/explore.html?page=7&q=hornbill&status=Vulnerable&sort=name-desc');
+
+  const detailUrl = buildSpeciesDetailUrl('sp-42', url);
+  assert.ok(detailUrl.startsWith('/src/pages/species-detail/species-detail.html?id=sp-42&return='));
+  const parsedDetail = new URL(detailUrl, 'https://bantay-ibon.local');
+  assert.equal(parsedDetail.searchParams.get('return'), url);
+
+  // Reject unsafe return URLs
+  assert.equal(buildSpeciesDetailUrl('sp-42', 'https://evil.example/phish'), '/src/pages/species-detail/species-detail.html?id=sp-42');
+  assert.equal(resolveExploreBackUrl({ returnParam: '//evil.com' }), '/src/pages/explore/explore.html');
+
+  // Resolve back URL from returnParam, referrer, or saved Explore URL
+  assert.equal(resolveExploreBackUrl({ returnParam: url }), url);
+  assert.equal(
+    resolveExploreBackUrl({ referrer: 'http://localhost:3000/src/pages/explore/explore.html?page=5&status=Endangered' }),
+    '/src/pages/explore/explore.html?page=5&status=Endangered'
+  );
+  assert.equal(
+    resolveExploreBackUrl({ referrer: 'http://localhost:3000/src/pages/home/home.html', savedExploreUrl: '/src/pages/explore/explore.html?page=9' }),
+    '/src/pages/explore/explore.html?page=9'
+  );
+  assert.equal(resolveExploreBackUrl({}), '/src/pages/explore/explore.html');
+});
+

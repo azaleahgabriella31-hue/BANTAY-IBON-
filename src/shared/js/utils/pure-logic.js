@@ -1579,3 +1579,74 @@ export function isNearPageBottom({ innerHeight = 900, scrollY = 0, scrollHeight 
   if (sh <= 0) return false;
   return vh + sy >= sh - Math.max(0, Number(threshold) || 0);
 }
+
+const EXPLORE_BASE_PATH = '/src/pages/explore/explore.html';
+const ALLOWED_EXPLORE_SORTS = new Set(['name-asc', 'name-desc', 'status', 'recent']);
+
+export function parseExploreUrlState(searchString = '') {
+  const raw = typeof searchString === 'string' ? searchString : '';
+  const params = new URLSearchParams(raw.startsWith('?') ? raw.slice(1) : raw);
+  const rawPage = Number.parseInt(params.get('page') || '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const query = String(params.get('q') || '');
+  const status = String(params.get('status') || 'all').trim() || 'all';
+  const rawSort = String(params.get('sort') || 'name-asc').trim();
+  const sort = ALLOWED_EXPLORE_SORTS.has(rawSort) ? rawSort : 'name-asc';
+  return { page, query, status, sort };
+}
+
+export function buildExploreUrl(state = {}, basePath = EXPLORE_BASE_PATH) {
+  const pageNum = Number.parseInt(String(state?.page ?? 1), 10);
+  const page = Number.isFinite(pageNum) && pageNum >= 1 ? pageNum : 1;
+  const query = String(state?.query || '');
+  const status = String(state?.status || 'all').trim() || 'all';
+  const rawSort = String(state?.sort || 'name-asc').trim();
+  const sort = ALLOWED_EXPLORE_SORTS.has(rawSort) ? rawSort : 'name-asc';
+
+  const params = new URLSearchParams();
+  if (page > 1) params.set('page', String(page));
+  if (query.trim()) params.set('q', query);
+  if (status !== 'all') params.set('status', status);
+  if (sort !== 'name-asc') params.set('sort', sort);
+
+  const qs = params.toString();
+  return qs ? `${basePath}?${qs}` : basePath;
+}
+
+export function isSafeExploreReturnUrl(candidate) {
+  if (!candidate || typeof candidate !== 'string') return false;
+  const trimmed = candidate.trim();
+  if (!trimmed.startsWith(EXPLORE_BASE_PATH)) return false;
+  const nextChar = trimmed.charAt(EXPLORE_BASE_PATH.length);
+  return nextChar === '' || nextChar === '?';
+}
+
+export function buildSpeciesDetailUrl(speciesId, exploreReturnUrl = '') {
+  const base = `/src/pages/species-detail/species-detail.html?id=${encodeURIComponent(speciesId || '')}`;
+  if (isSafeExploreReturnUrl(exploreReturnUrl)) {
+    return `${base}&return=${encodeURIComponent(exploreReturnUrl.trim())}`;
+  }
+  return base;
+}
+
+export function resolveExploreBackUrl({ returnParam = '', referrer = '', savedExploreUrl = '' } = {}) {
+  if (isSafeExploreReturnUrl(returnParam)) {
+    return returnParam.trim();
+  }
+  if (referrer && typeof referrer === 'string') {
+    try {
+      const parsed = new URL(referrer, 'https://bantay-ibon.local');
+      const rel = `${parsed.pathname}${parsed.search}`;
+      if (isSafeExploreReturnUrl(rel)) {
+        return rel;
+      }
+    } catch {
+      // ignore malformed referrer
+    }
+  }
+  if (isSafeExploreReturnUrl(savedExploreUrl)) {
+    return savedExploreUrl.trim();
+  }
+  return EXPLORE_BASE_PATH;
+}
+

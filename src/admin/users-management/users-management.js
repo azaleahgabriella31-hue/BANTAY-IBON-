@@ -1,11 +1,17 @@
 import { mountAdminShell } from '../admin-shell.js';
 import { escapeHtml, computeRegistrationAnalytics } from '../../shared/js/utils/pure-logic.js';
-import { formatAdminDateTime, buildTrendBuckets } from '../../shared/js/utils/admin-logic.js';
+import {
+  formatAdminDateTime,
+  buildTrendBuckets,
+  filterRegularUsers,
+  isAdminAccount,
+} from '../../shared/js/utils/admin-logic.js';
 import { adminListUsersAndAttempts } from '../../shared/js/services/admin-service.js';
 import { openModal } from '../../shared/js/components/modal.js';
 
 let allProfiles = [];
 let allAttempts = [];
+let adminUserIds = [];
 let activityCountsByUser = {};
 let searchTerm = '';
 let rangeFilter = 'all';
@@ -15,9 +21,16 @@ let period = 'monthly'; // Matches reference screenshot default
 
 mountAdminShell('users-management', async (mainEl) => {
   mainEl.innerHTML = '<div class="skeleton-card" style="height:320px;"></div>';
-  const { users, attempts, activityCountsByUser: countsMap, error } = await adminListUsersAndAttempts();
+  const {
+    users,
+    attempts,
+    adminUserIds: resolvedAdminIds,
+    activityCountsByUser: countsMap,
+    error,
+  } = await adminListUsersAndAttempts();
   allProfiles = users || [];
   allAttempts = attempts || [];
+  adminUserIds = resolvedAdminIds || [];
   activityCountsByUser = countsMap || {};
 
   const currentMonthSubtitle = new Date().toLocaleDateString('en-US', {
@@ -208,9 +221,7 @@ mountAdminShell('users-management', async (mainEl) => {
 
 function renderAnalyticsAndTable() {
   // Exclude administrator accounts from the regular-user listing
-  const regularUsers = allProfiles.filter(
-    (u) => String(u.role || 'user').toLowerCase() !== 'admin'
-  );
+  const regularUsers = filterRegularUsers(allProfiles, adminUserIds);
 
   const analytics = computeRegistrationAnalytics(regularUsers, {
     rangeFilter,
@@ -349,7 +360,7 @@ function openUserDetailsModal(user, counts) {
   const quizCount = Number(counts?.quizzes || 0);
   const favoritesCount = Number(counts?.favorites || 0);
   const journalCount = Number(counts?.journalEntries || 0);
-  const roleLabel = String(user.role || 'user').toLowerCase() === 'admin' ? 'Administrator' : 'Regular Member';
+  const roleLabel = isAdminAccount(user, adminUserIds) ? 'Administrator' : 'Regular Member';
 
   openModal({
     title: 'User Details',

@@ -391,3 +391,35 @@ export function buildTrendBuckets(users = [], period = 'monthly', now = new Date
   return [];
 }
 
+export function isAdminAccount(profile, adminUserIds = []) {
+  if (!profile || typeof profile !== 'object') return false;
+  const role = String(profile.role || 'user').trim().toLowerCase();
+  if (role === 'admin') return true;
+  const adminSet = adminUserIds instanceof Set
+    ? adminUserIds
+    : new Set(
+        (Array.isArray(adminUserIds) ? adminUserIds : [])
+          .map((id) => String(id || '').trim())
+          .filter(Boolean)
+      );
+  const id = profile.id ? String(profile.id).trim() : '';
+  return Boolean(id && adminSet.has(id));
+}
+
+export function filterRegularUsers(profiles = [], adminUserIds = []) {
+  const list = Array.isArray(profiles) ? profiles : [];
+  const adminSet = adminUserIds instanceof Set
+    ? adminUserIds
+    : new Set(
+        (Array.isArray(adminUserIds) ? adminUserIds : [])
+          .map((id) => String(id || '').trim())
+          .filter(Boolean)
+      );
+  return list.filter((profile) => profile && !isAdminAccount(profile, adminSet));
+}
+
+export function countRegularRegisteredUsers(profiles = [], adminUserIds = []) {
+  return filterRegularUsers(profiles, adminUserIds).length;
+}
+
+

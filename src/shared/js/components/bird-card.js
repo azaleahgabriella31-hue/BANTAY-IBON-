@@ -1,4 +1,4 @@
-import { escapeHtml } from '../utils/pure-logic.js';
+import { buildSpeciesDetailUrl, escapeHtml } from '../utils/pure-logic.js';
 import { getBirdImageUrl } from '../services/species-service.js';
 import { renderStatusLabel } from './status-badge.js';
 import { renderImageWithFallback } from './image-loader.js';
@@ -13,11 +13,12 @@ export function renderBirdCard(species, options = {}) {
     showFavoriteBtn = true,
     reveal = false,
     revealDelay = 0,
+    returnUrl = '',
   } = options;
 
   const imgUrl = species.image_path ? getBirdImageUrl(species.image_path) : '';
   const alt = species.image_alt || `${species.common_name} (${species.scientific_name || 'Philippine bird'})`;
-  const detailUrl = `/src/pages/species-detail/species-detail.html?id=${encodeURIComponent(species.id)}`;
+  const detailUrl = buildSpeciesDetailUrl(species.id, returnUrl);
   const safeName = escapeHtml(species.common_name || 'species');
 
   const favButtonHtml = showFavoriteBtn

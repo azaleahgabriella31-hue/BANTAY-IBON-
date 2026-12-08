@@ -1,5 +1,43 @@
 import supabase, { formatSupabaseError } from '../supabase.js';
 import { validateUploadFile } from '../utils/pure-logic.js';
+import { countRegularRegisteredUsers } from '../utils/admin-logic.js';
+
+export async function fetchRegularUsersCount() {
+  const pageSize = 1000;
+  const [firstProfilesRes, adminTableRes] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, role', { count: 'exact' })
+      .order('id', { ascending: true })
+      .range(0, pageSize - 1),
+    supabase.from('admin_users').select('user_id'),
+  ]);
+
+  if (firstProfilesRes.error) return null;
+
+  const allProfiles = [...(firstProfilesRes.data || [])];
+  const totalCount =
+    typeof firstProfilesRes.count === 'number' ? firstProfilesRes.count : allProfiles.length;
+
+  while (allProfiles.length < totalCount) {
+    const from = allProfiles.length;
+    const to = from + pageSize - 1;
+    const { data: nextPage, error: nextErr } = await supabase
+      .from('profiles')
+      .select('id, role')
+      .order('id', { ascending: true })
+      .range(from, to);
+    if (nextErr || !Array.isArray(nextPage) || nextPage.length === 0) break;
+    allProfiles.push(...nextPage);
+  }
+
+  const adminUserIds =
+    !adminTableRes.error && Array.isArray(adminTableRes.data)
+      ? adminTableRes.data.map((row) => row.user_id).filter(Boolean)
+      : [];
+
+  return countRegularRegisteredUsers(allProfiles, adminUserIds);
+}
 
 export async function fetchDashboardOverviewStats() {
   const safeCount = async (table, filterFn = null) => {
@@ -23,7 +61,7 @@ export async function fetchDashboardOverviewStats() {
     safeCount('species', (q) => q.eq('is_published', true)),
     safeCount('species'),
     safeCount('quiz_questions'),
-    safeCount('profiles'),
+    fetchRegularUsersCount(),
     safeCount('conservation_resources'),
     safeCount('emergency_contacts'),
     safeCount('wildlife_laws'),
@@ -214,9 +252,10 @@ export async function adminDeleteTableRow(table, id) {
 
 // --- User Management & Registration Analytics ---
 export async function adminListUsersAndAttempts() {
-  const [profilesRes, attemptsRes, sessionRes] = await Promise.all([
+  const [profilesRes, attemptsRes, adminTableRes, sessionRes] = await Promise.all([
     supabase.from('profiles').select('*').order('created_at', { ascending: false }),
     supabase.from('quiz_attempts').select('id, user_id').order('created_at', { ascending: false }),
+    supabase.from('admin_users').select('user_id'),
     supabase.auth.getSession(),
   ]);
 
@@ -224,10 +263,16 @@ export async function adminListUsersAndAttempts() {
     return {
       users: [],
       attempts: [],
+      adminUserIds: [],
       activityCountsByUser: {},
       error: formatSupabaseError(profilesRes.error, 'Unable to load user accounts.'),
     };
   }
+
+  const adminUserIds =
+    !adminTableRes.error && Array.isArray(adminTableRes.data)
+      ? adminTableRes.data.map((row) => row.user_id).filter(Boolean)
+      : [];
 
   let activityCountsByUser = {};
   const token = sessionRes?.data?.session?.access_token;
@@ -250,6 +295,7 @@ export async function adminListUsersAndAttempts() {
   return {
     users: profilesRes.data || [],
     attempts: attemptsRes.data || [],
+    adminUserIds,
     activityCountsByUser,
     error: null,
   };

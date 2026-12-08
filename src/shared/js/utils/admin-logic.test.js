@@ -19,6 +19,9 @@ import {
   buildQuizQuestionSavePayload,
   pickRandomOptionIndex,
   applySpeciesToQuizOptions,
+  isAdminAccount,
+  filterRegularUsers,
+  countRegularRegisteredUsers,
 } from './admin-logic.js';
 
 test('getUserInitials derives crisp initials from names and emails', () => {
@@ -287,6 +290,43 @@ test('applySpeciesToQuizOptions inserts into empty slot, marks correct, and requ
   assert.equal(confirmed.options[0].isCorrect, false);
   assert.equal(confirmed.options[0].text, 'Maya Bird');
 });
+
+test('regular user count excludes all administrators by role or admin_users list and returns 0 when none exist', () => {
+  // Admin only -> 0 regular users
+  assert.equal(
+    countRegularRegisteredUsers([{ id: 'admin-1', role: 'admin' }]),
+    0
+  );
+  assert.equal(
+    countRegularRegisteredUsers([{ id: 'admin-2', role: 'user' }], ['admin-2']),
+    0
+  );
+  assert.equal(countRegularRegisteredUsers([], ['admin-1']), 0);
+
+  // Mixed profiles: excludes role='admin' (any casing) and admin_users IDs, counts null/'user' roles
+  const mixed = [
+    { id: 'u1', role: 'user' },
+    { id: 'u2', role: null },
+    { id: 'a1', role: 'admin' },
+    { id: 'a2', role: 'ADMIN' },
+    { id: 'a3', role: 'user' }, // promoted via admin_users table
+    { id: 'u3', role: 'user' },
+  ];
+  assert.equal(isAdminAccount(mixed[2]), true);
+  assert.equal(isAdminAccount(mixed[4], ['a3']), true);
+  assert.equal(isAdminAccount(mixed[0], ['a3']), false);
+
+  const regularOnly = filterRegularUsers(mixed, ['a1', 'a3']);
+  assert.deepEqual(regularOnly.map((u) => u.id), ['u1', 'u2', 'u3']);
+  assert.equal(countRegularRegisteredUsers(mixed, ['a1', 'a3']), 3);
+
+  // Adding and removing a regular user updates count accurately
+  const afterRegister = [...mixed, { id: 'u4', role: 'user' }];
+  assert.equal(countRegularRegisteredUsers(afterRegister, ['a1', 'a3']), 4);
+  const afterRemove = afterRegister.filter((u) => u.id !== 'u2');
+  assert.equal(countRegularRegisteredUsers(afterRemove, ['a1', 'a3']), 3);
+});
+
 
 
 
