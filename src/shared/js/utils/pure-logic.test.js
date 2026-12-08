@@ -40,6 +40,8 @@ import {
   buildExploreUrl,
   buildSpeciesDetailUrl,
   resolveExploreBackUrl,
+  hasConservationCardImage,
+  sortConservationResourcesByImage,
 } from './pure-logic.js';
 import { normalizeTheme } from '../services/theme-service.js';
 
@@ -685,4 +687,35 @@ test('Explore URL state helpers preserve page, search, filters, and safe return 
   );
   assert.equal(resolveExploreBackUrl({}), '/src/pages/explore/explore.html');
 });
+
+test('hasConservationCardImage and sortConservationResourcesByImage place cards with images first without dropping imageless cards', () => {
+  assert.equal(hasConservationCardImage({ image_path: 'wetlands.jpg' }), true);
+  assert.equal(hasConservationCardImage({ image_path: 'https://cdn.example.com/forest.png' }), true);
+  assert.equal(hasConservationCardImage({ image_path: null }), false);
+  assert.equal(hasConservationCardImage({ image_path: '' }), false);
+  assert.equal(hasConservationCardImage({ image_path: '   ' }), false);
+  assert.equal(hasConservationCardImage({ image_path: 'null' }), false);
+  assert.equal(hasConservationCardImage(null), false);
+
+  const input = [
+    { id: 'c1', title: 'No Image A', category: 'Policy', image_path: null, sort_order: 1 },
+    { id: 'c2', title: 'With Image A', category: 'Habitats', image_path: 'habitat-a.jpg', sort_order: 2 },
+    { id: 'c3', title: 'No Image B', category: 'Community', image_path: '   ', sort_order: 3 },
+    { id: 'c4', title: 'With Image B', category: 'Policy', image_path: 'https://example.com/b.webp', sort_order: 4 },
+    { id: 'c5', title: 'No Image C', category: 'Habitats', image_path: '', sort_order: 5 },
+  ];
+
+  const sorted = sortConservationResourcesByImage(input);
+  assert.deepEqual(
+    sorted.map((item) => item.id),
+    ['c2', 'c4', 'c1', 'c3', 'c5']
+  );
+  // Original array must remain unmutated
+  assert.deepEqual(
+    input.map((item) => item.id),
+    ['c1', 'c2', 'c3', 'c4', 'c5']
+  );
+  assert.deepEqual(sortConservationResourcesByImage([]), []);
+});
+
 

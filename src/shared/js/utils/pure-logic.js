@@ -1650,3 +1650,29 @@ export function resolveExploreBackUrl({ returnParam = '', referrer = '', savedEx
   return EXPLORE_BASE_PATH;
 }
 
+export function hasConservationCardImage(item) {
+  if (!item || typeof item !== 'object') return false;
+  const raw = item.image_path ?? item.image_url ?? '';
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  return lower !== 'null' && lower !== 'undefined';
+}
+
+export function sortConservationResourcesByImage(resources = []) {
+  if (!Array.isArray(resources) || resources.length === 0) return [];
+  const withImages = [];
+  const withoutImages = [];
+  for (const item of resources) {
+    if (!item || typeof item !== 'object') continue;
+    if (hasConservationCardImage(item)) {
+      withImages.push(item);
+    } else {
+      withoutImages.push(item);
+    }
+  }
+  return [...withImages, ...withoutImages];
+}
+
+

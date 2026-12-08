@@ -6,6 +6,12 @@
   gap: 24px;
 }
 
+@media (min-width: 901px) {
+  .conservation-card--has-image + .conservation-card--no-image:nth-child(even) {
+    align-self: start;
+  }
+}
+
 @media (max-width: 900px) {
   .cards-grid-2 {
     grid-template-columns: 1fr;
