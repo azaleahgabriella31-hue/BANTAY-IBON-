@@ -3,6 +3,7 @@ import { escapeHtml, validateExternalHttpUrl } from '../../shared/js/utils/pure-
 import { fetchConservationResources } from '../../shared/js/services/conservation-service.js';
 import { getBirdImageUrl } from '../../shared/js/services/species-service.js';
 import { renderImageWithFallback, attachImageErrorHandlers } from '../../shared/js/components/image-loader.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 let resources = [];
 let activeCategory = 'all';
@@ -16,11 +17,12 @@ async function initConservationPage() {
   if (error) {
     grid.className = '';
     grid.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">Unable to Load Conservation Resources</h2>
         <p class="empty-state__desc">${escapeHtml(error)}</p>
       </div>
     `;
+    observeRevealElements(grid);
     return;
   }
 
@@ -28,11 +30,12 @@ async function initConservationPage() {
   if (resources.length === 0) {
     grid.className = '';
     grid.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">No Conservation Resources Published Yet</h2>
         <p class="empty-state__desc">Educational conservation guides stored in Supabase will appear here once published.</p>
       </div>
     `;
+    observeRevealElements(grid);
     return;
   }
 
@@ -64,15 +67,16 @@ function renderCards() {
 
   grid.className = 'cards-grid-2';
   grid.innerHTML = items
-    .map((item) => {
+    .map((item, idx) => {
       const imgUrl = item.image_path ? getBirdImageUrl(item.image_path) : '';
       const rawRefUrl = item.external_website_url || item.reference_url || item.external_url || '';
       const urlCheck = validateExternalHttpUrl(rawRefUrl);
       const safeRefUrl = urlCheck.valid && urlCheck.url ? urlCheck.url : 'https://bmb.denr.gov.ph';
       const categoryLabel = item.category || 'Conservation';
+      const delayAttr = idx % 2 === 1 ? ' data-reveal-delay="1"' : '';
 
       return `
-        <article class="conservation-card">
+        <article class="conservation-card" data-reveal${delayAttr}>
           <header class="conservation-card__header">
             <span class="conservation-card__category">${escapeHtml(categoryLabel)}</span>
           </header>
@@ -111,6 +115,7 @@ function renderCards() {
     })
     .join('');
   attachImageErrorHandlers(grid);
+  observeRevealElements(grid);
 }
 
 initConservationPage();

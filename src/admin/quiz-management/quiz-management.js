@@ -1,8 +1,10 @@
 import { mountAdminShell } from '../admin-shell.js';
 import { escapeHtml } from '../../shared/js/utils/pure-logic.js';
 import {
+  applySpeciesToQuizOptions,
   buildQuizQuestionSavePayload,
   filterAdminQuizQuestions,
+  pickRandomOptionIndex,
 } from '../../shared/js/utils/admin-logic.js';
 import {
   adminListQuizQuestions,
@@ -287,6 +289,7 @@ function openQuestionModal(existing, mainEl) {
             <label class="form-label">Answer Options &amp; Correct Answer Key *</label>
             <button type="button" id="add-opt-btn" class="btn btn-sm btn-ghost">+ Add Option</button>
           </div>
+          <div id="q-species-option-banner" aria-live="polite"></div>
           <div id="quiz-options-editor" class="quiz-options-stack"></div>
           <span class="form-hint">Select the radio button next to the correct answer stored in quiz_answer_keys.</span>
         </div>
@@ -320,18 +323,79 @@ function openQuestionModal(existing, mainEl) {
     `,
   });
 
-  speciesDropdown = mountSpeciesDropdown({
-    container: document.getElementById('q-species-host'),
-    id: 'q-species',
-    label: 'Related Species (Optional)',
-    placeholder: 'Search and select a species...',
-    initialSpeciesId: existing?.species_id || null,
-    fetchSpecies: adminListSpeciesOptions,
-  });
-
   const typeSelect = document.getElementById('q-type');
   const addOptBtn = document.getElementById('add-opt-btn');
   const optionsHost = document.getElementById('quiz-options-editor');
+  const bannerHost = document.getElementById('q-species-option-banner');
+
+  let lastAutoInsertIdx = null;
+  let pendingOverwrite = null;
+  let autoInsertNotice = null;
+
+  const renderOptionBanner = () => {
+    if (!bannerHost) return;
+    if (pendingOverwrite) {
+      const optNum = pendingOverwrite.targetIndex + 1;
+      bannerHost.innerHTML = `
+        <div class="quiz-overwrite-confirm" role="alert">
+          <div class="quiz-overwrite-confirm__text">
+            <strong>Overwrite Option ${optNum}?</strong>
+            <span>
+              Option ${optNum} already has text (&ldquo;${escapeHtml(pendingOverwrite.existingText)}&rdquo;).
+              Replace it with &ldquo;${escapeHtml(pendingOverwrite.speciesName)}&rdquo; and mark Option ${optNum} as the correct answer?
+            </span>
+          </div>
+          <div class="quiz-overwrite-confirm__actions">
+            <button type="button" id="confirm-species-overwrite-btn" class="btn btn-sm btn-primary">
+              Replace Option ${optNum}
+            </button>
+            <button type="button" id="cancel-species-overwrite-btn" class="btn btn-sm btn-ghost">
+              Keep Existing Text
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('confirm-species-overwrite-btn')?.addEventListener('click', () => {
+        if (!pendingOverwrite) return;
+        const confirmed = applySpeciesToQuizOptions(
+          draftOptions,
+          pendingOverwrite.speciesName,
+          pendingOverwrite.targetIndex,
+          { confirmed: true }
+        );
+        if (confirmed.status === 'applied') {
+          draftOptions = confirmed.options;
+          lastAutoInsertIdx = pendingOverwrite.targetIndex;
+          autoInsertNotice = {
+            speciesName: pendingOverwrite.speciesName,
+            targetIndex: pendingOverwrite.targetIndex,
+          };
+        }
+        pendingOverwrite = null;
+        renderOptionsEditor();
+        renderOptionBanner();
+      });
+
+      document.getElementById('cancel-species-overwrite-btn')?.addEventListener('click', () => {
+        pendingOverwrite = null;
+        renderOptionBanner();
+      });
+      return;
+    }
+
+    if (autoInsertNotice) {
+      const optNum = autoInsertNotice.targetIndex + 1;
+      bannerHost.innerHTML = `
+        <div class="quiz-auto-insert-note">
+          Inserted <strong>${escapeHtml(autoInsertNotice.speciesName)}</strong> into Option ${optNum} and marked it as the correct answer.
+        </div>
+      `;
+      return;
+    }
+
+    bannerHost.innerHTML = '';
+  };
 
   const renderOptionsEditor = () => {
     const isTf = typeSelect.value === 'true_false';
@@ -347,7 +411,7 @@ function openQuestionModal(existing, mainEl) {
     optionsHost.innerHTML = draftOptions
       .map(
         (opt, idx) => `
-        <div class="quiz-option-row">
+        <div class="quiz-option-row ${autoInsertNotice && autoInsertNotice.targetIndex === idx ? 'is-species-highlighted' : ''}">
           <input type="radio" name="correct-opt-idx" value="${idx}" ${opt.isCorrect ? 'checked' : ''} aria-label="Mark option ${idx + 1} correct" />
           <input type="text" class="form-control" data-opt-input="${idx}" value="${escapeHtml(opt.text)}" placeholder="Option ${idx + 1}" ${isTf ? 'readonly' : 'required'} />
           ${
@@ -381,10 +445,65 @@ function openQuestionModal(existing, mainEl) {
         if (!draftOptions.some((o) => o.isCorrect) && draftOptions.length > 0) {
           draftOptions[0].isCorrect = true;
         }
+        pendingOverwrite = null;
+        autoInsertNotice = null;
+        lastAutoInsertIdx = null;
         renderOptionsEditor();
+        renderOptionBanner();
       });
     });
   };
+
+  speciesDropdown = mountSpeciesDropdown({
+    container: document.getElementById('q-species-host'),
+    id: 'q-species',
+    label: 'Related Species (Optional)',
+    placeholder: 'Search and select a species...',
+    initialSpeciesId: existing?.species_id || null,
+    fetchSpecies: adminListSpeciesOptions,
+    onChange: (newSpeciesId, selectedSpecies, { previousId } = {}) => {
+      if (!newSpeciesId || !selectedSpecies) {
+        pendingOverwrite = null;
+        autoInsertNotice = null;
+        renderOptionBanner();
+        return;
+      }
+
+      if (String(newSpeciesId) === String(previousId || '')) {
+        return;
+      }
+
+      if (typeSelect.value !== 'multiple_choice') {
+        pendingOverwrite = null;
+        autoInsertNotice = null;
+        renderOptionBanner();
+        return;
+      }
+
+      const speciesName = String(selectedSpecies.common_name || '').trim();
+      if (!speciesName) return;
+
+      const targetIdx = pickRandomOptionIndex(draftOptions.length, { previousIndex: lastAutoInsertIdx });
+      const result = applySpeciesToQuizOptions(draftOptions, speciesName, targetIdx, { confirmed: false });
+
+      if (result.status === 'applied') {
+        draftOptions = result.options;
+        lastAutoInsertIdx = targetIdx;
+        pendingOverwrite = null;
+        autoInsertNotice = { speciesName, targetIndex: targetIdx };
+        renderOptionsEditor();
+        renderOptionBanner();
+      } else if (result.status === 'needs_confirmation') {
+        pendingOverwrite = {
+          speciesName,
+          targetIndex: targetIdx,
+          existingText: result.existingText,
+        };
+        autoInsertNotice = null;
+        renderOptionBanner();
+      }
+    },
+  });
 
   typeSelect.addEventListener('change', () => {
     if (typeSelect.value === 'multiple_choice' && draftOptions.length === 2 && draftOptions[0].text === 'True') {
@@ -395,7 +514,11 @@ function openQuestionModal(existing, mainEl) {
         { text: '', isCorrect: false },
       ];
     }
+    pendingOverwrite = null;
+    autoInsertNotice = null;
+    lastAutoInsertIdx = null;
     renderOptionsEditor();
+    renderOptionBanner();
   });
 
   addOptBtn.addEventListener('click', () => {
@@ -404,6 +527,7 @@ function openQuestionModal(existing, mainEl) {
   });
 
   renderOptionsEditor();
+  renderOptionBanner();
 
   document.getElementById('quiz-crud-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -411,14 +535,16 @@ function openQuestionModal(existing, mainEl) {
     const saveBtn = document.getElementById('q-save-btn');
     errEl.style.display = 'none';
 
-    const cleanTexts = draftOptions.map((o) => o.text.trim()).filter(Boolean);
-    if (cleanTexts.length < 2) {
+    const nonEmptyOptions = draftOptions
+      .map((o) => ({ text: o.text.trim(), isCorrect: o.isCorrect }))
+      .filter((o) => o.text.length > 0);
+    if (nonEmptyOptions.length < 2) {
       errEl.textContent = 'Please provide at least two non-empty answer options.';
       errEl.style.display = 'block';
       return;
     }
 
-    const correctIdx = Math.max(0, draftOptions.findIndex((o) => o.isCorrect));
+    const correctIdx = Math.max(0, nonEmptyOptions.findIndex((o) => o.isCorrect));
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving...';
 
@@ -433,7 +559,7 @@ function openQuestionModal(existing, mainEl) {
           isActive: document.getElementById('q-active').checked,
           explanation: document.getElementById('q-explanation').value,
         }),
-        optionsList: draftOptions.map((o) => o.text.trim()).filter(Boolean),
+        optionsList: nonEmptyOptions.map((o) => o.text),
         correctIndex: correctIdx,
       });
       closeModal();

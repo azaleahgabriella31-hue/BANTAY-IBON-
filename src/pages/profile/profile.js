@@ -14,6 +14,7 @@ import { fetchJournalEntries } from '../../shared/js/services/bird-journal-servi
 import { resolveAvatarUrl, updateUserProfile, uploadUserAvatar } from '../../shared/js/services/profile-service.js';
 import { showToast } from '../../shared/js/components/toast.js';
 import { renderFileUploadControl, bindFileUploadControl } from '../../shared/js/components/file-upload.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 function renderAvatarContent(avatarUrl, fullName, initials) {
   if (avatarUrl) {
@@ -119,12 +120,13 @@ async function initProfilePage() {
 
   if (!authContext?.user) {
     root.innerHTML = `
-      <div class="empty-state card">
+      <div class="empty-state card" data-reveal>
         <h2 class="empty-state__title font-serif">Sign In to View Your Profile</h2>
         <p class="empty-state__desc">Sign in to manage your profile, track quiz mastery, and access your favorite species and Bird Journal entries.</p>
         <a href="/src/pages/login/login.html?next=${encodeURIComponent('/src/pages/profile/profile.html')}" class="btn-cream" style="margin-top:14px;">Sign In</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
@@ -155,7 +157,7 @@ async function initProfilePage() {
 
   root.innerHTML = `
     <!-- SECTION 1: PROFILE HEADER & DETAILS -->
-    <section class="profile-card" aria-label="Profile Header and Details">
+    <section class="profile-card" data-reveal aria-label="Profile Header and Details">
       <div class="profile-grid">
         <div class="profile-identity">
           <div class="avatar-row">
@@ -224,7 +226,7 @@ async function initProfilePage() {
     </section>
 
     <!-- SECTION 2: FIELD STUDY & OBSERVATION COLLECTIONS -->
-    <section class="profile-card" aria-label="Field Study and Observation Collections">
+    <section class="profile-card" data-reveal data-reveal-delay="1" aria-label="Field Study and Observation Collections">
       <div class="collections-header">
         <div>
           <h2 class="section-title font-serif" id="collectionsSectionHeading">Field Study &amp; Observation Collections</h2>
@@ -272,7 +274,7 @@ async function initProfilePage() {
     </section>
 
     <!-- SECTION 3: QUIZ MASTERY & ACTIVITY -->
-    <section class="profile-card" aria-label="Quiz Mastery and Activity">
+    <section class="profile-card" data-reveal aria-label="Quiz Mastery and Activity">
       <div class="quiz-header">
         <div>
           <h2 class="section-title font-serif">Quiz Mastery &amp; Activity</h2>
@@ -464,6 +466,7 @@ async function initProfilePage() {
 
   // Initial render of collections
   renderCollectionsView(currentCollectionView);
+  observeRevealElements(root);
 
   // Tab buttons interaction
   const tabButtons = root.querySelectorAll('.collections-header .tab-btn');

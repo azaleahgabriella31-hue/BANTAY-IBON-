@@ -374,3 +374,52 @@ body.admin-portal .species-dropdown__search-input {
     transform: rotate(360deg);
   }
 }
+
+/* Auto-Insert Feedback & Overwrite Confirmation */
+.quiz-overwrite-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: var(--adm-warning-bg);
+  border: 1px solid var(--adm-warning-border);
+  color: var(--adm-ivory);
+}
+
+.quiz-overwrite-confirm__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.quiz-overwrite-confirm__text strong {
+  color: var(--adm-warning-ink);
+  font-weight: 600;
+}
+
+.quiz-overwrite-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quiz-auto-insert-note {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: var(--adm-emerald-tint);
+  border: 1px solid var(--adm-emerald-border);
+  color: var(--adm-ivory);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.quiz-auto-insert-note strong {
+  color: var(--adm-emerald-ink);
+}
+
+.quiz-option-row.is-species-highlighted .form-control {
+  border-color: var(--adm-emerald-border);
+}

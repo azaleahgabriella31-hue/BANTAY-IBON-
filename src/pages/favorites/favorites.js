@@ -4,6 +4,7 @@ import { fetchUserFavorites, removeFavorite, subscribeFavoriteUpdates } from '..
 import { renderBirdCard } from '../../shared/js/components/bird-card.js';
 import { attachImageErrorHandlers } from '../../shared/js/components/image-loader.js';
 import { showToast } from '../../shared/js/components/toast.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 let currentUserId = null;
 
@@ -14,12 +15,13 @@ async function initFavoritesPage() {
   if (!authContext?.user) {
     root.className = '';
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">Sign In to View Favorites</h2>
         <p class="empty-state__desc">Save Philippine bird species to your personal favorites list after signing in.</p>
         <a href="/src/pages/login/login.html?next=${encodeURIComponent('/src/pages/favorites/favorites.html')}" class="btn btn-primary" style="margin-top:8px;">Sign In</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
@@ -38,11 +40,12 @@ async function loadAndRender() {
   if (error) {
     root.className = '';
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">Unable to Load Favorites</h2>
         <p class="empty-state__desc">${escapeHtml(error)}</p>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
@@ -50,27 +53,31 @@ async function loadAndRender() {
   if (validItems.length === 0) {
     root.className = '';
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">No Favorite Species Saved Yet</h2>
         <p class="empty-state__desc">Browse the Explore Birds directory and select the bird icon on any species to bookmark it here.</p>
         <a href="/src/pages/explore/explore.html" class="btn btn-primary" style="margin-top:8px;">Explore Birds</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
   root.className = 'species-grid';
   root.innerHTML = validItems
-    .map((row) =>
+    .map((row, idx) =>
       renderBirdCard(row.species, {
         isAuthenticated: true,
         isFavorited: true,
         showFavoriteBtn: true,
+        reveal: true,
+        revealDelay: idx % 3,
       })
     )
     .join('');
 
   attachImageErrorHandlers(root);
+  observeRevealElements(root);
   root.querySelectorAll('[data-favorite-toggle]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const speciesId = btn.getAttribute('data-favorite-toggle');

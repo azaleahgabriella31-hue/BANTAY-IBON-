@@ -1543,3 +1543,39 @@ export function computeCollectionsPreview(items, maxCount = 4) {
     hasMore: remaining > 0,
   };
 }
+
+export function resolveThemeState(rawValue) {
+  const normalized = rawValue === 'dark' || rawValue === 'dusk' ? 'dark' : 'light';
+  return {
+    theme: normalized,
+    legacyLight: normalized === 'dark' ? 'dusk' : 'day',
+    colorScheme: normalized,
+  };
+}
+
+export function evaluateInitialReveal(rect, viewportHeight = 900) {
+  if (!rect || typeof rect.top !== 'number' || typeof rect.bottom !== 'number') {
+    return 'observe';
+  }
+  const safeVh = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 900;
+  if (rect.top < safeVh * 0.94 && rect.bottom > 0) {
+    return 'reveal';
+  }
+  return 'observe';
+}
+
+export function isCompletelyOutsideViewport(rect, viewportHeight = 900) {
+  if (!rect || typeof rect.top !== 'number' || typeof rect.bottom !== 'number') {
+    return false;
+  }
+  const safeVh = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 900;
+  return rect.bottom <= 0 || rect.top >= safeVh;
+}
+
+export function isNearPageBottom({ innerHeight = 900, scrollY = 0, scrollHeight = 900, threshold = 24 } = {}) {
+  const vh = Number(innerHeight) || 0;
+  const sy = Number(scrollY) || 0;
+  const sh = Number(scrollHeight) || 0;
+  if (sh <= 0) return false;
+  return vh + sy >= sh - Math.max(0, Number(threshold) || 0);
+}

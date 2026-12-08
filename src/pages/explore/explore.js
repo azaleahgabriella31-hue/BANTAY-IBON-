@@ -5,6 +5,7 @@ import { addFavorite, fetchFavoriteSpeciesIds, removeFavorite, subscribeFavorite
 import { renderBirdCard } from '../../shared/js/components/bird-card.js';
 import { attachImageErrorHandlers } from '../../shared/js/components/image-loader.js';
 import { showToast } from '../../shared/js/components/toast.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 const PAGE_SIZE = 12;
 
@@ -95,12 +96,13 @@ function renderResults() {
     countEl.textContent = '0 species';
     grid.className = '';
     grid.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">Unable to Load Bird Species</h2>
         <p class="empty-state__desc">${escapeHtml(loadError)}</p>
       </div>
     `;
     paginationEl.innerHTML = '';
+    observeRevealElements(grid);
     return;
   }
 
@@ -111,7 +113,7 @@ function renderResults() {
   if (paged.totalItems === 0) {
     grid.className = '';
     grid.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">${allSpecies.length === 0 ? 'No Species Published Yet' : 'No Matching Species'}</h2>
         <p class="empty-state__desc">
           ${
@@ -123,15 +125,18 @@ function renderResults() {
       </div>
     `;
     paginationEl.innerHTML = '';
+    observeRevealElements(grid);
     return;
   }
 
   grid.className = 'species-grid';
   grid.innerHTML = paged.items
-    .map((sp) =>
+    .map((sp, idx) =>
       renderBirdCard(sp, {
         isAuthenticated: Boolean(currentUserId),
         isFavorited: favoriteIds.has(sp.id),
+        reveal: true,
+        revealDelay: idx % 3,
       })
     )
     .join('');
@@ -139,6 +144,7 @@ function renderResults() {
   attachImageErrorHandlers(grid);
   bindFavoriteButtons(grid);
   renderPagination(paginationEl, paged);
+  observeRevealElements(grid.parentElement || grid);
 }
 
 function bindFavoriteButtons(root) {

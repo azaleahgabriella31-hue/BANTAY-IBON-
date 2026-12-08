@@ -11,6 +11,8 @@ export function renderBirdCard(species, options = {}) {
   const {
     isFavorited = false,
     showFavoriteBtn = true,
+    reveal = false,
+    revealDelay = 0,
   } = options;
 
   const imgUrl = species.image_path ? getBirdImageUrl(species.image_path) : '';
@@ -31,8 +33,13 @@ export function renderBirdCard(species, options = {}) {
        </button>`
     : '';
 
+  const delayAttr = reveal && Number(revealDelay) > 0
+    ? ` data-reveal-delay="${Math.min(3, Math.max(1, Number(revealDelay)))}"`
+    : '';
+  const revealAttr = reveal ? ` data-reveal${delayAttr}` : '';
+
   return `
-    <article class="bird-card" data-species-id="${escapeHtml(species.id)}">
+    <article class="bird-card" data-species-id="${escapeHtml(species.id)}"${revealAttr}>
       <a href="${detailUrl}" class="bird-card__media" aria-label="View profile for ${escapeHtml(species.common_name)}">
         ${renderImageWithFallback({
           src: imgUrl,

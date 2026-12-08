@@ -1,6 +1,7 @@
 import { initPublicPage } from '../../shared/js/app-init.js';
 import { buildQuizSummaryData, escapeHtml } from '../../shared/js/utils/pure-logic.js';
 import { fetchQuizAttemptDetail, fetchUserQuizAttempts } from '../../shared/js/services/results-service.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 async function initQuizResults() {
   const { authContext } = await initPublicPage({ pageKey: 'quizzes' });
@@ -8,12 +9,13 @@ async function initQuizResults() {
 
   if (!authContext?.user) {
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">Sign In Required</h1>
         <p class="empty-state__desc">Sign in to view your graded quiz results and answer reviews.</p>
         <a href="/src/pages/login/login.html" class="btn btn-primary" style="margin-top:8px;">Sign In</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
@@ -29,30 +31,32 @@ async function initQuizResults() {
 
   if (!attemptId) {
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">No Quiz Results Found</h1>
         <p class="empty-state__desc">You have not completed a graded quiz attempt yet.</p>
         <a href="/src/pages/quizzes/quizzes.html" class="btn btn-primary" style="margin-top:8px;">Take a Quiz</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
   const { attempt, answers, error } = await fetchQuizAttemptDetail(attemptId, authContext.user.id);
   if (error || !attempt) {
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">Unable to Load Result</h1>
         <p class="empty-state__desc">${escapeHtml(error || 'Attempt record unavailable.')}</p>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
   const summary = buildQuizSummaryData(attempt, answers);
 
   root.innerHTML = `
-    <section class="quiz-summary-shell" aria-label="Quiz Summary">
+    <section class="quiz-summary-shell" data-reveal aria-label="Quiz Summary">
       <div class="quiz-summary-top">
         <div class="quiz-summary-level-wrap">
           <span class="quiz-summary-level">${escapeHtml(summary.formattedLevel.toUpperCase())}</span>
@@ -93,10 +97,10 @@ async function initQuizResults() {
     </section>
 
     <section class="review-list" aria-label="Answer review">
-      <h2>Answer Review</h2>
+      <h2 data-reveal>Answer Review</h2>
       ${
         answers.length === 0
-          ? `<div class="empty-state"><p class="empty-state__desc">Individual answer breakdowns are not available for this attempt.</p></div>`
+          ? `<div class="empty-state" data-reveal><p class="empty-state__desc">Individual answer breakdowns are not available for this attempt.</p></div>`
           : answers
               .map((ans, i) => {
                 const isCorrect = Boolean(ans.is_correct);
@@ -104,9 +108,10 @@ async function initQuizResults() {
                   ans.question_text || ans.quiz_questions?.question_text || `Question ${i + 1}`;
                 const userAnswerText = ans.selected_option_text || 'No answer recorded';
                 const correctAnswerText = ans.correct_option_text || 'Correct answer unavailable';
+                const delayAttr = i % 3 > 0 ? ` data-reveal-delay="${i % 3}"` : '';
 
                 return `
-                  <article class="review-item ${isCorrect ? 'review-item--correct' : 'review-item--incorrect'}">
+                  <article class="review-item ${isCorrect ? 'review-item--correct' : 'review-item--incorrect'}" data-reveal${delayAttr}>
                     <div class="review-item__meta">
                       <div class="review-item__meta-left">
                         <span class="tabular-nums review-item__num">Question ${i + 1}</span>
@@ -154,6 +159,8 @@ async function initQuizResults() {
       }
     </section>
   `;
+
+  observeRevealElements(root);
 }
 
 initQuizResults();

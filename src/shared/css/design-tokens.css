@@ -3,6 +3,7 @@
 :root,
 [data-theme="light"],
 [data-light="day"] {
+  color-scheme: light;
   /* Core Brand & Surfaces (Organic Science Light Theme) */
   --brand-primary: #053725;
   --brand-secondary: #005D3B;
@@ -94,6 +95,7 @@
 
 [data-theme="dark"],
 [data-light="dusk"] {
+  color-scheme: dark;
   /* Core Brand & Surfaces (Organic Science Dark Theme) */
   --brand-primary: #F9F7E7;
   --brand-secondary: #78A995;

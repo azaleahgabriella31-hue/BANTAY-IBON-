@@ -1,6 +1,7 @@
 import { initPublicPage } from '../../shared/js/app-init.js';
 import { escapeHtml } from '../../shared/js/utils/pure-logic.js';
 import { fetchHelpArticles } from '../../shared/js/services/help-service.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 let articles = [];
 let activeTab = 'all';
@@ -49,11 +50,12 @@ function renderArticles() {
   const host = document.getElementById('help-articles-list');
   if (loadError) {
     host.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">Unable to Load Help Center</h2>
         <p class="empty-state__desc">${escapeHtml(loadError)}</p>
       </div>
     `;
+    observeRevealElements(host);
     return;
   }
 
@@ -69,7 +71,7 @@ function renderArticles() {
 
   if (filtered.length === 0) {
     host.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">${articles.length === 0 ? 'No Help Articles Published Yet' : 'No Matching Help Articles'}</h2>
         <p class="empty-state__desc">
           ${
@@ -80,14 +82,15 @@ function renderArticles() {
         </p>
       </div>
     `;
+    observeRevealElements(host);
     return;
   }
 
   host.className = 'help-stack';
   host.innerHTML = filtered
     .map(
-      (a) => `
-      <details class="help-card">
+      (a, idx) => `
+      <details class="help-card" data-reveal${idx % 3 > 0 ? ` data-reveal-delay="${idx % 3}"` : ''}>
         <summary class="help-card__summary">
           <div class="help-card__header-main">
             <div class="meta-line" style="margin-bottom:6px;">
@@ -103,6 +106,8 @@ function renderArticles() {
     `
     )
     .join('');
+
+  observeRevealElements(host);
 }
 
 initHelpCenter();

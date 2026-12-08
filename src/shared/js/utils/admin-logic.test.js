@@ -17,6 +17,8 @@ import {
   filterSpeciesOptions,
   findSpeciesById,
   buildQuizQuestionSavePayload,
+  pickRandomOptionIndex,
+  applySpeciesToQuizOptions,
 } from './admin-logic.js';
 
 test('getUserInitials derives crisp initials from names and emails', () => {
@@ -230,5 +232,61 @@ test('buildQuizQuestionSavePayload handles optional nullable species_id cleanly'
   });
   assert.equal(clearedSpecies.species_id, null);
 });
+
+test('pickRandomOptionIndex randomizes across options and avoids repeating previousIndex', () => {
+  assert.equal(pickRandomOptionIndex(0), -1);
+  assert.equal(pickRandomOptionIndex(1), 0);
+
+  // Without previousIndex: maps rng across 0..3
+  assert.equal(pickRandomOptionIndex(4, { rng: () => 0.0 }), 0);
+  assert.equal(pickRandomOptionIndex(4, { rng: () => 0.3 }), 1);
+  assert.equal(pickRandomOptionIndex(4, { rng: () => 0.6 }), 2);
+  assert.equal(pickRandomOptionIndex(4, { rng: () => 0.99 }), 3);
+
+  // With previousIndex = 1: candidates are [0, 2, 3], never repeats 1
+  for (const r of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
+    const picked = pickRandomOptionIndex(4, { previousIndex: 1, rng: () => r });
+    assert.notEqual(picked, 1);
+    assert.ok(picked >= 0 && picked < 4);
+  }
+});
+
+test('applySpeciesToQuizOptions inserts into empty slot, marks correct, and requires confirmation before overwriting', () => {
+  const blankOptions = [
+    { text: '', isCorrect: true },
+    { text: '', isCorrect: false },
+    { text: '', isCorrect: false },
+    { text: '', isCorrect: false },
+  ];
+
+  // Empty target slot (index 2): applies immediately and moves correct flag to index 2
+  const applied = applySpeciesToQuizOptions(blankOptions, 'Philippine Eagle', 2);
+  assert.equal(applied.status, 'applied');
+  assert.equal(applied.options[2].text, 'Philippine Eagle');
+  assert.equal(applied.options[2].isCorrect, true);
+  assert.equal(applied.options[0].isCorrect, false);
+
+  // Non-empty target slot (index 1): requires confirmation without overwriting
+  const populated = [
+    { text: 'Maya Bird', isCorrect: true },
+    { text: 'Rufous Hornbill', isCorrect: false },
+    { text: '', isCorrect: false },
+    { text: '', isCorrect: false },
+  ];
+  const needsConfirm = applySpeciesToQuizOptions(populated, 'Philippine Cockatoo', 1);
+  assert.equal(needsConfirm.status, 'needs_confirmation');
+  assert.equal(needsConfirm.existingText, 'Rufous Hornbill');
+  assert.equal(needsConfirm.options[1].text, 'Rufous Hornbill');
+  assert.equal(needsConfirm.options[0].isCorrect, true);
+
+  // Confirmed overwrite: replaces target text and marks target as correct
+  const confirmed = applySpeciesToQuizOptions(populated, 'Philippine Cockatoo', 1, { confirmed: true });
+  assert.equal(confirmed.status, 'applied');
+  assert.equal(confirmed.options[1].text, 'Philippine Cockatoo');
+  assert.equal(confirmed.options[1].isCorrect, true);
+  assert.equal(confirmed.options[0].isCorrect, false);
+  assert.equal(confirmed.options[0].text, 'Maya Bird');
+});
+
 
 

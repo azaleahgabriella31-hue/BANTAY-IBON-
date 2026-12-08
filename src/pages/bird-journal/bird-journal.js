@@ -22,6 +22,7 @@ import { clearActiveFollowUps, renderBirdieMessageExtras } from '../../shared/js
 import { openModal, closeModal } from '../../shared/js/components/modal.js';
 import { showToast } from '../../shared/js/components/toast.js';
 import { renderFileUploadControl, bindFileUploadControl } from '../../shared/js/components/file-upload.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 const ENTRY_SUGGESTIONS = [
   "What stands out about this bird's appearance?",
@@ -59,7 +60,7 @@ async function initBirdJournal() {
     document.getElementById('add-observation-btn').disabled = true;
     document.getElementById('journal-ai-sidebar').style.display = 'none';
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">Sign In to Access Your Private Bird Journal</h2>
         <p class="empty-state__desc">
           Your Bird Journal is private to your account. Sign in to record personal sightings, upload photos, and ask Birdie about your observations.
@@ -67,6 +68,7 @@ async function initBirdJournal() {
         <a href="/src/pages/login/login.html?next=${encodeURIComponent('/src/pages/bird-journal/bird-journal.html')}" class="btn btn-primary" style="margin-top:8px;">Sign In</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
@@ -173,7 +175,8 @@ async function reloadEntries() {
   const { data, error } = await fetchJournalEntries(currentUser.id);
   const root = document.getElementById('journal-entries-root');
   if (error) {
-    root.innerHTML = `<div class="empty-state"><h2 class="empty-state__title">Unable to Load Journal</h2><p class="empty-state__desc">${escapeHtml(error)}</p></div>`;
+    root.innerHTML = `<div class="empty-state" data-reveal><h2 class="empty-state__title">Unable to Load Journal</h2><p class="empty-state__desc">${escapeHtml(error)}</p></div>`;
+    observeRevealElements(root);
     return;
   }
   entries = data || [];
@@ -193,7 +196,7 @@ async function renderEntries() {
 
   if (filtered.length === 0) {
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">${entries.length === 0 ? 'Your Bird Journal Is Empty' : 'No Matching Observations'}</h2>
         <p class="empty-state__desc">
           ${
@@ -204,6 +207,7 @@ async function renderEntries() {
         </p>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
@@ -228,7 +232,7 @@ async function renderEntries() {
               : 'status-label--neutral';
 
         return `
-          <article class="atlas-panel journal-card ${entry.id === selectedEntryId ? 'is-focused' : ''}">
+          <article class="atlas-panel journal-card ${entry.id === selectedEntryId ? 'is-focused' : ''}" data-reveal${idx % 2 === 1 ? ' data-reveal-delay="1"' : ''}>
             ${
               signedUrls[idx]
                 ? `<div class="journal-card__media">${renderImageWithFallback({
@@ -264,6 +268,7 @@ async function renderEntries() {
   </div>`;
 
   attachImageErrorHandlers(root);
+  observeRevealElements(root);
 
   root.querySelectorAll('[data-ask-entry]').forEach((btn) => {
     btn.addEventListener('click', () => {

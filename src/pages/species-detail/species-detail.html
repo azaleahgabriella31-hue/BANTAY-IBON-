@@ -3,6 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('bantay_ibon_theme');
+          var theme = saved === 'dark' || saved === 'dusk' ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.classList.add('theme-preload');
+          root.setAttribute('data-theme', theme);
+          root.setAttribute('data-light', theme === 'dark' ? 'dusk' : 'day');
+          root.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
     <title>Species Profile — Bantay Ibon</title>
     <meta name="description" content="Detailed profile of a Philippine bird species including appearance, habitat, distribution, diet, behavior, and threats." />
     <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
@@ -24,7 +37,7 @@
 
       <main id="main-content" class="app-main">
         <div class="container" style="padding-block:32px 56px;">
-          <div style="margin-bottom:20px;">
+          <div style="margin-bottom:20px;" data-reveal>
             <a href="/src/pages/explore/explore.html" class="btn btn-sm btn-ghost">&larr; Back to Explore Birds</a>
           </div>
 

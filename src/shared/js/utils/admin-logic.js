@@ -162,6 +162,63 @@ export function buildQuizQuestionSavePayload({
   };
 }
 
+export function pickRandomOptionIndex(optionCount, { previousIndex = null, rng = Math.random } = {}) {
+  const count = Number.isInteger(optionCount) ? optionCount : 0;
+  if (count <= 0) return -1;
+  if (count === 1) return 0;
+
+  const hasPrev = Number.isInteger(previousIndex) && previousIndex >= 0 && previousIndex < count;
+  const candidates = [];
+  for (let i = 0; i < count; i += 1) {
+    if (!hasPrev || i !== previousIndex) {
+      candidates.push(i);
+    }
+  }
+
+  const raw = typeof rng === 'function' ? rng() : Math.random();
+  const safe = Number.isFinite(raw) ? Math.min(0.999999999, Math.max(0, raw)) : 0;
+  return candidates[Math.floor(safe * candidates.length)];
+}
+
+export function applySpeciesToQuizOptions(options = [], speciesName = '', targetIndex = 0, { confirmed = false } = {}) {
+  const list = Array.isArray(options) ? options : [];
+  const cleanName = String(speciesName || '').trim();
+  if (!cleanName || !Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= list.length) {
+    return {
+      status: 'noop',
+      options: list,
+      targetIndex,
+      existingText: '',
+      speciesName: cleanName,
+    };
+  }
+
+  const existingText = String(list[targetIndex]?.text || '').trim();
+  if (existingText.length > 0 && !confirmed) {
+    return {
+      status: 'needs_confirmation',
+      options: list,
+      targetIndex,
+      existingText,
+      speciesName: cleanName,
+    };
+  }
+
+  const nextOptions = list.map((opt, idx) => ({
+    ...opt,
+    text: idx === targetIndex ? cleanName : opt.text,
+    isCorrect: idx === targetIndex,
+  }));
+
+  return {
+    status: 'applied',
+    options: nextOptions,
+    targetIndex,
+    existingText,
+    speciesName: cleanName,
+  };
+}
+
 export function formatAdminRelativeDate(isoString) {
   if (!isoString) return 'Unavailable';
   const d = new Date(isoString);

@@ -1,8 +1,10 @@
+import { resolveThemeState } from '../utils/pure-logic.js';
+
 const STORAGE_KEY = 'bantay_ibon_theme';
+const THEME_TRANSITION_MS = 320;
 
 export function normalizeTheme(value) {
-  if (value === 'dark' || value === 'dusk') return 'dark';
-  return 'light';
+  return resolveThemeState(value).theme;
 }
 
 export function getSavedTheme() {
@@ -14,16 +16,40 @@ export function getSavedTheme() {
   }
 }
 
-export function applyTheme(theme) {
-  const normalized = normalizeTheme(theme);
-  const legacyLight = normalized === 'dark' ? 'dusk' : 'day';
-  document.documentElement.setAttribute('data-theme', normalized);
-  document.documentElement.setAttribute('data-light', legacyLight);
-  try {
-    window.localStorage.setItem(STORAGE_KEY, normalized);
-  } catch {
-    // ignore storage restriction
+function clearThemeTransitionTimer() {
+  if (window.__bantayThemeTransitionTimer) {
+    window.clearTimeout(window.__bantayThemeTransitionTimer);
+    window.__bantayThemeTransitionTimer = null;
   }
+}
+
+export function applyTheme(theme, options = {}) {
+  const { animate = false, persist = true } = options;
+  const { theme: normalized, legacyLight, colorScheme } = resolveThemeState(theme);
+  const root = document.documentElement;
+
+  if (animate) {
+    clearThemeTransitionTimer();
+    root.classList.remove('theme-preload');
+    root.classList.add('theme-transitioning');
+    window.__bantayThemeTransitionTimer = window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+      window.__bantayThemeTransitionTimer = null;
+    }, THEME_TRANSITION_MS);
+  }
+
+  root.setAttribute('data-theme', normalized);
+  root.setAttribute('data-light', legacyLight);
+  root.style.colorScheme = colorScheme;
+
+  if (persist) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, normalized);
+    } catch {
+      // ignore storage restriction
+    }
+  }
+
   updateThemeButtons(normalized);
   return normalized;
 }
@@ -35,7 +61,7 @@ export function toggleTheme() {
       getSavedTheme()
   );
   const next = current === 'dark' ? 'light' : 'dark';
-  return applyTheme(next);
+  return applyTheme(next, { animate: true, persist: true });
 }
 
 export function updateThemeButtons(activeTheme) {
@@ -59,17 +85,50 @@ export function updateThemeButtons(activeTheme) {
   });
 }
 
+function releasePreloadLock() {
+  const root = document.documentElement;
+  if (!root.classList.contains('theme-preload')) return;
+
+  const done = () => root.classList.remove('theme-preload');
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(done);
+    });
+  } else {
+    window.setTimeout(done, 32);
+  }
+}
+
 export function initTheme() {
   const theme = getSavedTheme();
-  applyTheme(theme);
-  if (!window.__bantayThemeClickBound) {
-    window.__bantayThemeClickBound = true;
+  applyTheme(theme, { animate: false, persist: false });
+  releasePreloadLock();
+
+  if (!window.__bantayThemeListenersBound) {
+    window.__bantayThemeListenersBound = true;
+
     document.addEventListener('click', (event) => {
       const target = event.target.closest('[data-theme-toggle]');
       if (target) {
         toggleTheme();
       }
     });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        applyTheme(getSavedTheme(), { animate: false, persist: false });
+        releasePreloadLock();
+      } else {
+        updateThemeButtons(getSavedTheme());
+      }
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        applyTheme(event.newValue, { animate: true, persist: false });
+      }
+    });
   }
+
   return theme;
 }

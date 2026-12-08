@@ -3,6 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('bantay_ibon_theme');
+          var theme = saved === 'dark' || saved === 'dusk' ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.classList.add('theme-preload');
+          root.setAttribute('data-theme', theme);
+          root.setAttribute('data-light', theme === 'dark' ? 'dusk' : 'day');
+          root.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
     <title>Quizzes — Bantay Ibon</title>
     <meta name="description" content="Test your knowledge of Philippine birds and conservation across Easy, Medium, and Hard levels." />
     <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/bantay-ibon-favicon-light.png" media="(prefers-color-scheme: light)" />
@@ -24,7 +37,7 @@
 
       <main id="main-content" class="app-main">
         <div class="container">
-          <div class="page-header">
+          <div class="page-header" data-reveal>
             <h1>Philippine Bird Quizzes</h1>
             <p class="page-header__lead">
               Choose a difficulty level to test your understanding of Philippine avian species, habitats, and conservation laws.
@@ -34,7 +47,7 @@
           <div id="quizzes-status-banner" style="margin-bottom:24px;"></div>
 
           <section class="species-grid" id="quiz-difficulty-grid" aria-label="Quiz difficulty levels">
-            <article class="atlas-panel quiz-tier-card">
+            <article class="atlas-panel quiz-tier-card" data-reveal>
               <h2 class="quiz-tier-card__title">Easy</h2>
               <p class="quiz-tier-card__desc">
                 Start your bird discovery journey with basic knowledge about Philippine birds.
@@ -43,7 +56,7 @@
               <a href="/src/pages/quiz-session/quiz-session.html?difficulty=easy" class="btn btn-primary quiz-tier-card__cta">Start Easy Quiz</a>
             </article>
 
-            <article class="atlas-panel quiz-tier-card">
+            <article class="atlas-panel quiz-tier-card" data-reveal data-reveal-delay="1">
               <h2 class="quiz-tier-card__title">Medium</h2>
               <p class="quiz-tier-card__desc">
                 Challenge yourself with more detailed questions about bird species and conservation.
@@ -52,7 +65,7 @@
               <a href="/src/pages/quiz-session/quiz-session.html?difficulty=medium" class="btn btn-primary quiz-tier-card__cta">Start Medium Quiz</a>
             </article>
 
-            <article class="atlas-panel quiz-tier-card">
+            <article class="atlas-panel quiz-tier-card" data-reveal data-reveal-delay="2">
               <h2 class="quiz-tier-card__title">Hard</h2>
               <p class="quiz-tier-card__desc">
                 Test your deeper understanding of Philippine biodiversity and endangered wildlife.

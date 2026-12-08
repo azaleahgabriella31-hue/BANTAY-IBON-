@@ -2,6 +2,7 @@ import { initPublicPage } from '../../shared/js/app-init.js';
 import { escapeHtml, sanitizeUrl } from '../../shared/js/utils/pure-logic.js';
 import { fetchEmergencyContacts } from '../../shared/js/services/contacts-service.js';
 import { showToast } from '../../shared/js/components/toast.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 let contacts = [];
 let activeRegion = 'all';
@@ -15,11 +16,12 @@ async function initContactsPage() {
   if (error) {
     grid.className = '';
     grid.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">Unable to Load Emergency Contacts</h2>
         <p class="empty-state__desc">${escapeHtml(error)}</p>
       </div>
     `;
+    observeRevealElements(grid);
     return;
   }
 
@@ -27,11 +29,12 @@ async function initContactsPage() {
   if (contacts.length === 0) {
     grid.className = '';
     grid.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h2 class="empty-state__title">No Emergency Contacts Available</h2>
         <p class="empty-state__desc">Verified wildlife authority contacts stored in Supabase will appear here once published.</p>
       </div>
     `;
+    observeRevealElements(grid);
     return;
   }
 
@@ -64,14 +67,15 @@ function renderContacts() {
 
   grid.className = 'cards-grid-2';
   grid.innerHTML = items
-    .map((c) => {
+    .map((c, idx) => {
       const safeSite = sanitizeUrl(c.website);
       const safeSocial = sanitizeUrl(c.social_media);
       const isVerified = c.is_verified !== false;
       const phoneValue = c.phone || c.phone_number || '';
       const phoneDigits = phoneValue ? String(phoneValue).replace(/[^+\d]/g, '') : '';
+      const delayAttr = idx % 2 === 1 ? ' data-reveal-delay="1"' : '';
       return `
-        <article class="atlas-panel contact-card">
+        <article class="atlas-panel contact-card" data-reveal${delayAttr}>
           <div class="contact-card-top">
             <div class="meta-line">
               <span class="status-label ${isVerified ? 'status-label--lc' : 'status-label--neutral'}">
@@ -147,6 +151,8 @@ function renderContacts() {
       }
     });
   });
+
+  observeRevealElements(grid);
 }
 
 initContactsPage();

@@ -7,7 +7,7 @@ export function renderFooter() {
   host.innerHTML = `
     <div class="site-footer__anim-bg" aria-hidden="true"></div>
     <div class="container">
-      <div class="site-footer__top">
+      <div class="site-footer__top" data-reveal>
         <div>
           <h2 class="site-footer__headline">
             Safeguarding Philippine birdlife through open science
@@ -51,7 +51,7 @@ export function renderFooter() {
         </div>
       </div>
 
-      <div class="site-footer__monogram">
+      <div class="site-footer__monogram" data-reveal data-reveal-delay="1">
         <div class="site-footer__wordmark">
           <img
             src="/assets/brand/bantay-ibon-emblem-dark.png"

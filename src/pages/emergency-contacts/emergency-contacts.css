@@ -164,8 +164,13 @@
 .contact-detail-val {
   word-break: break-word;
   flex-grow: 1;
-  text-decoration: underline dotted rgba(0, 0, 0, 0.2);
+  text-decoration: underline dotted rgba(5, 55, 37, 0.35);
   text-underline-offset: 3px;
+}
+
+[data-theme="dark"] .contact-detail-val,
+[data-light="dusk"] .contact-detail-val {
+  text-decoration-color: rgba(120, 169, 149, 0.45);
 }
 
 .contact-detail-row:hover .contact-detail-val {

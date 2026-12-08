@@ -298,10 +298,12 @@ export function mountSpeciesDropdown({
   }
 
   function selectSpecies(newId) {
+    const previousId = selectedId;
     selectedId = newId ? String(newId).trim() : null;
+    const selectedSpecies = findSpeciesById(speciesList, selectedId);
     closePanel({ restoreFocus: true });
     renderTrigger();
-    onChange?.(selectedId);
+    onChange?.(selectedId, selectedSpecies, { previousId });
   }
 
   async function loadSpecies() {
@@ -352,12 +354,13 @@ export function mountSpeciesDropdown({
 
   clearBtn.addEventListener('click', (e) => {
     e.stopPropagation();
+    const previousId = selectedId;
     selectedId = null;
     searchQuery = '';
     searchInput.value = '';
     renderTrigger();
     if (isOpen) renderList();
-    onChange?.(null);
+    onChange?.(null, null, { previousId });
     triggerEl.focus();
   });
 

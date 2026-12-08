@@ -5,20 +5,21 @@ import { addFavorite, fetchFavoriteSpeciesIds, removeFavorite, subscribeFavorite
 import { renderStatusLabel } from '../../shared/js/components/status-badge.js';
 import { renderImageWithFallback, attachImageErrorHandlers } from '../../shared/js/components/image-loader.js';
 import { showToast } from '../../shared/js/components/toast.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 function renderSectionGroup(heading, cards) {
   if (cards.length === 0) return '';
   return `
     <section class="species-section" aria-label="${escapeHtml(heading)}">
-      <div class="species-section__head">
+      <div class="species-section__head" data-reveal>
         <h2 class="species-section__label">${escapeHtml(heading)}</h2>
         <span class="species-section__rule" aria-hidden="true"></span>
       </div>
       <div class="species-facts-grid">
         ${cards
           .map(
-            (sec) => `
-          <article class="species-fact-card">
+            (sec, idx) => `
+          <article class="species-fact-card" data-reveal${idx % 3 > 0 ? ` data-reveal-delay="${idx % 3}"` : ''}>
             <h3>${escapeHtml(sec.label)}</h3>
             <p>${escapeHtml(sec.value)}</p>
           </article>
@@ -43,12 +44,13 @@ async function initSpeciesDetail() {
   const root = document.getElementById('species-profile-root');
   if (error || !species) {
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">Species Profile Unavailable</h1>
         <p class="empty-state__desc">${escapeHtml(error || 'This species record could not be loaded.')}</p>
         <a href="/src/pages/explore/explore.html" class="btn btn-primary" style="margin-top:8px;">Return to Explore Birds</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
@@ -78,7 +80,7 @@ async function initSpeciesDetail() {
   const hasFactSections = biologyCards.length > 0 || conservationCards.length > 0;
 
   root.innerHTML = `
-    <article class="species-hero-card">
+    <article class="species-hero-card" data-reveal>
       <div class="species-hero">
         <div class="species-hero__meta">
           <div class="species-hero__badge-row">
@@ -130,7 +132,7 @@ async function initSpeciesDetail() {
       hasFactSections
         ? `${renderSectionGroup('Biology & Ecology', biologyCards)}
            ${renderSectionGroup('Geography & Conservation', conservationCards)}`
-        : `<div class="empty-state" style="margin-top:28px;">
+        : `<div class="empty-state" data-reveal style="margin-top:28px;">
             <h2 class="empty-state__title">Additional Field Notes Unavailable</h2>
             <p class="empty-state__desc">Detailed habitat, diet, and behavioral records have not yet been added for this species.</p>
           </div>`
@@ -138,6 +140,7 @@ async function initSpeciesDetail() {
   `;
 
   attachImageErrorHandlers(root);
+  observeRevealElements(root);
 
   const favBtn = document.getElementById('profile-favorite-btn');
   const syncFavBtnUi = () => {

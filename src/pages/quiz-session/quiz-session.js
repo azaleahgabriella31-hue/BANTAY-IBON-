@@ -3,6 +3,7 @@ import { escapeHtml } from '../../shared/js/utils/pure-logic.js';
 import { fetchActiveQuizQuestions, submitQuizAttempt } from '../../shared/js/services/quiz-service.js';
 import { showToast } from '../../shared/js/components/toast.js';
 import { openModal, closeModal } from '../../shared/js/components/modal.js';
+import { observeRevealElements } from '../../shared/js/utils/scroll-reveal.js';
 
 let questions = [];
 let currentIndex = 0;
@@ -72,7 +73,7 @@ async function initQuizSession() {
   const root = document.getElementById('quiz-session-root');
   if (!isAuthenticated) {
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">Sign In Required for Graded Quizzes</h1>
         <p class="empty-state__desc">
           Quiz scoring and progress tracking are securely saved to your Bantay Ibon account. Please sign in to begin your ${escapeHtml(difficulty)} quiz.
@@ -80,30 +81,33 @@ async function initQuizSession() {
         <a href="/src/pages/login/login.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}" class="btn btn-primary" style="margin-top:8px;">Sign In to Start</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
   const { data, error } = await fetchActiveQuizQuestions(difficulty);
   if (error) {
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">Unable to Load Quiz</h1>
         <p class="empty-state__desc">${escapeHtml(error)}</p>
         <a href="/src/pages/quizzes/quizzes.html" class="btn btn-secondary" style="margin-top:8px;">Back to Difficulty Selection</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 
   questions = data || [];
   if (questions.length === 0) {
     root.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" data-reveal>
         <h1 class="empty-state__title">No Active ${escapeHtml(difficulty.toUpperCase())} Questions</h1>
         <p class="empty-state__desc">There are currently no active questions published for this difficulty level in Supabase.</p>
         <a href="/src/pages/quizzes/quizzes.html" class="btn btn-secondary" style="margin-top:8px;">Choose Another Level</a>
       </div>
     `;
+    observeRevealElements(root);
     return;
   }
 

@@ -32,6 +32,10 @@ import {
   filterQuizAttemptsByDifficulty,
   formatQuizAttemptDate,
   computeCollectionsPreview,
+  resolveThemeState,
+  evaluateInitialReveal,
+  isCompletelyOutsideViewport,
+  isNearPageBottom,
 } from './pure-logic.js';
 import { normalizeTheme } from '../services/theme-service.js';
 
@@ -597,4 +601,35 @@ test('filterQuizAttemptsByDifficulty, formatQuizAttemptDate, and computeCollecti
   assert.equal(smallPreview.displayed.length, 2);
   assert.equal(smallPreview.remaining, 0);
   assert.equal(smallPreview.hasMore, false);
+});
+
+test('resolveThemeState maps theme tokens, legacy data-light attributes, and colorScheme consistently', () => {
+  assert.deepEqual(resolveThemeState('dark'), { theme: 'dark', legacyLight: 'dusk', colorScheme: 'dark' });
+  assert.deepEqual(resolveThemeState('dusk'), { theme: 'dark', legacyLight: 'dusk', colorScheme: 'dark' });
+  assert.deepEqual(resolveThemeState('light'), { theme: 'light', legacyLight: 'day', colorScheme: 'light' });
+  assert.deepEqual(resolveThemeState('day'), { theme: 'light', legacyLight: 'day', colorScheme: 'light' });
+  assert.deepEqual(resolveThemeState(null), { theme: 'light', legacyLight: 'day', colorScheme: 'light' });
+});
+
+test('evaluateInitialReveal and isCompletelyOutsideViewport support bidirectional scroll reveals', () => {
+  const vh = 900;
+  // Visible inside initial viewport -> reveal immediately
+  assert.equal(evaluateInitialReveal({ top: 120, bottom: 400 }, vh), 'reveal');
+  assert.equal(evaluateInitialReveal({ top: -100, bottom: 120 }, vh), 'reveal');
+
+  // Completely above viewport (e.g. scrolled down load or hash jump) -> observe for scroll-up
+  assert.equal(evaluateInitialReveal({ top: -450, bottom: 0 }, vh), 'observe');
+  assert.equal(evaluateInitialReveal({ top: -600, bottom: -120 }, vh), 'observe');
+
+  // Below reveal threshold -> observe for scroll-down
+  assert.equal(evaluateInitialReveal({ top: 880, bottom: 1200 }, vh), 'observe');
+
+  // Completely outside check (never hide partially visible cards)
+  assert.equal(isCompletelyOutsideViewport({ top: -200, bottom: 0 }, vh), true);
+  assert.equal(isCompletelyOutsideViewport({ top: 900, bottom: 1150 }, vh), true);
+  assert.equal(isCompletelyOutsideViewport({ top: 880, bottom: 1150 }, vh), false);
+  assert.equal(isCompletelyOutsideViewport({ top: -50, bottom: 40 }, vh), false);
+
+  assert.equal(isNearPageBottom({ innerHeight: 900, scrollY: 1080, scrollHeight: 2000 }), true);
+  assert.equal(isNearPageBottom({ innerHeight: 900, scrollY: 500, scrollHeight: 2000 }), false);
 });
