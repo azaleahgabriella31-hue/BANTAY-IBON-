@@ -10,7 +10,7 @@
 
 .journal-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(310px, 27vw, 372px);
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 432px);
   gap: 28px;
   align-items: start;
 }
@@ -81,7 +81,7 @@
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  height: clamp(460px, 58vh, 620px);
+  height: clamp(510px, 66vh, 680px);
   max-height: calc(100vh - var(--header-h) - 32px);
   overflow: hidden;
   box-shadow: var(--shadow-sm);

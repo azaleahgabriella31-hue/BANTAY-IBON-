@@ -660,6 +660,8 @@ async function askJournalAi(rawPrompt) {
     const contentDiv = aiDiv.querySelector('.ai-msg__content');
     const metaDiv = aiDiv.querySelector('.ai-msg__meta');
 
+    lastAiText = '';
+    saveBar.style.display = 'none';
     isStreaming = true;
     sendBtn.style.display = 'none';
     stopBtn.style.display = 'inline-flex';

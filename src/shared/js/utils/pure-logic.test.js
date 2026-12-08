@@ -46,6 +46,11 @@ import {
   shouldHandleFavoriteBroadcast,
   applyFavoriteSetChange,
   shuffleQuizQuestions,
+  GEMINI_TEXT_MODEL_CHAIN,
+  GEMINI_VISION_MODEL_CHAIN,
+  inferImageMimeType,
+  executeGeminiWithFallback,
+  sanitizeConversationTitle,
 } from './pure-logic.js';
 import { normalizeTheme } from '../services/theme-service.js';
 
@@ -808,4 +813,109 @@ test('shuffleQuizQuestions deduplicates questions, avoids consecutive repeats, a
     prevIds = nextIds;
   }
 });
+
+test('inferImageMimeType and executeGeminiWithFallback handle 503 failovers, non-retryable errors, and aborts cleanly', async () => {
+  assert.equal(inferImageMimeType('user/bird.png'), 'image/png');
+  assert.equal(inferImageMimeType('user/bird.WEBP'), 'image/webp');
+  assert.equal(inferImageMimeType('user/bird.jpg'), 'image/jpeg');
+  assert.equal(inferImageMimeType('user/unknown'), 'image/jpeg');
+  assert.ok(GEMINI_TEXT_MODEL_CHAIN.length >= 3);
+  assert.ok(GEMINI_VISION_MODEL_CHAIN.length >= 3);
+  assert.equal(GEMINI_TEXT_MODEL_CHAIN[0].model, 'gemini-3.1-flash-lite');
+  assert.equal(GEMINI_VISION_MODEL_CHAIN[0].model, 'gemini-3.1-flash-lite');
+  for (const step of [...GEMINI_TEXT_MODEL_CHAIN, ...GEMINI_VISION_MODEL_CHAIN]) {
+    if (step.model.startsWith('gemini-4-')) {
+      assert.notEqual(step.thinkingLevel, 'MINIMAL');
+    }
+  }
+
+  const tried = [];
+  const delays = [];
+  const result = await executeGeminiWithFallback({
+    attempts: [
+      { model: 'm1', thinkingLevel: 'MINIMAL' },
+      { model: 'm2', thinkingLevel: 'MINIMAL' },
+      { model: 'm3', thinkingLevel: 'LOW' },
+    ],
+    sleepFn: async (ms) => {
+      delays.push(ms);
+    },
+    baseDelayMs: 100,
+    executeAttempt: async (step) => {
+      tried.push(step.model);
+      if (step.model === 'm1') {
+        const err = new Error('UNAVAILABLE');
+        err.status = 503;
+        throw err;
+      }
+      if (step.model === 'm2') {
+        const err = new Error('RESOURCE_EXHAUSTED');
+        err.status = 429;
+        throw err;
+      }
+      return 'ok-from-m3';
+    },
+  });
+  assert.equal(result, 'ok-from-m3');
+  assert.deepEqual(tried, ['m1', 'm2', 'm3']);
+  assert.deepEqual(delays, [100, 160]);
+
+  const nonRetryTried = [];
+  await assert.rejects(
+    () =>
+      executeGeminiWithFallback({
+        attempts: [{ model: 'm1' }, { model: 'm2' }],
+        sleepFn: async () => {},
+        executeAttempt: async (step) => {
+          nonRetryTried.push(step.model);
+          const err = new Error('API_KEY_INVALID');
+          err.status = 403;
+          throw err;
+        },
+      }),
+    /API_KEY_INVALID/
+  );
+  assert.deepEqual(nonRetryTried, ['m1']);
+
+  const partialOutputTried = [];
+  await assert.rejects(
+    () =>
+      executeGeminiWithFallback({
+        attempts: [{ model: 'm1' }, { model: 'm2' }],
+        sleepFn: async () => {},
+        executeAttempt: async (step) => {
+          partialOutputTried.push(step.model);
+          const err = new Error('stream dropped');
+          err.status = 503;
+          err.__nonRetryableAfterOutput = true;
+          throw err;
+        },
+      }),
+    /stream dropped/
+  );
+  assert.deepEqual(partialOutputTried, ['m1']);
+});
+
+test('sanitizeConversationTitle strips Concise Title and label prefixes cleanly', () => {
+  assert.equal(
+    sanitizeConversationTitle('Concise Title: Philippine Eagle Overview.'),
+    'Philippine Eagle Overview'
+  );
+  assert.equal(
+    sanitizeConversationTitle('Concise Title:\nPhilippine Eagle Overview'),
+    'Philippine Eagle Overview'
+  );
+  assert.equal(
+    sanitizeConversationTitle('Title: "Palawan Peacock-Pheasant Sighting"'),
+    'Palawan Peacock-Pheasant Sighting'
+  );
+  assert.equal(sanitizeConversationTitle('Concise Title:'), 'Bird Conversation');
+  assert.equal(sanitizeConversationTitle('   ', 'Custom Topic'), 'Custom Topic');
+  assert.equal(
+    sanitizeConversationTitle('Migratory Birds in Candaba'),
+    'Migratory Birds in Candaba'
+  );
+});
+
+
 

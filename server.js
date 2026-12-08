@@ -7,15 +7,20 @@ import express from 'express';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
 import {
+  GEMINI_TEXT_MODEL_CHAIN,
+  GEMINI_VISION_MODEL_CHAIN,
   buildBirdieCompanionMeta,
   deriveConversationTopicTitle,
+  executeGeminiWithFallback,
   formatBirdIdentificationMarkdown,
   formatGeminiApiError,
+  inferImageMimeType,
   isUuidString,
   matchSpeciesForQuery,
   normalizeSupabaseUrl,
   reconcileBirdIdentificationResult,
   resolveQuizAttemptAnswers,
+  sanitizeConversationTitle,
 } from './src/shared/js/utils/pure-logic.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -24,56 +29,87 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 
 const SUPABASE_URL = normalizeSupabaseUrl(process.env.VITE_SUPABASE_URL || 'odaddguibuviddwgwdqy');
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || '';
-const GEMINI_MODEL = 'gemini-3.1-flash-lite';
-const GEMINI_FALLBACK_MODEL = 'gemini-4-hydrogen';
 
-const PUBLIC_CONTEXT_CACHE_TTL_MS = 60_000;
+const PUBLIC_CONTEXT_CACHE_TTL_MS = 300_000;
 let publicCatalogCache = { expiresAt: 0, species: [], extraSections: [], extraGrounded: [] };
+let publicCatalogInFlight = null;
+
+function clipField(val, maxLen = 240) {
+  const s = String(val || '').replace(/\s+/g, ' ').trim();
+  return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
+}
+
+function compactSpeciesForPrompt(sp) {
+  return {
+    id: sp.id,
+    common_name: sp.common_name,
+    scientific_name: sp.scientific_name,
+    conservation_status: sp.conservation_status,
+    habitat: clipField(sp.habitat, 160),
+    distribution: clipField(sp.distribution, 160),
+    threats: clipField(sp.threats, 200),
+    description: clipField(sp.description, 220),
+    appearance: clipField(sp.appearance, 160),
+    diet: clipField(sp.diet, 120),
+    behavior: clipField(sp.behavior, 120),
+  };
+}
 
 async function getCachedPublicCatalog(supabaseClient) {
   const now = Date.now();
   if (publicCatalogCache.expiresAt > now && publicCatalogCache.species.length > 0) {
     return publicCatalogCache;
   }
-
-  const [spRes, consRes, lawsRes, contactsRes, helpRes] = await Promise.all([
-    supabaseClient
-      .from('species')
-      .select('id, common_name, scientific_name, conservation_status, habitat, distribution, threats, description, appearance, diet, behavior, image_path, image_alt')
-      .eq('is_published', true)
-      .limit(150),
-    supabaseClient.from('conservation_resources').select('id, title, category, summary').eq('is_published', true).limit(4),
-    supabaseClient.from('wildlife_laws').select('id, title, republic_act_number, summary').eq('is_published', true).limit(4),
-    supabaseClient.from('emergency_contacts').select('id, organization, phone, email, region').eq('is_published', true).limit(4),
-    supabaseClient.from('help_articles').select('id, title, article_type, category').eq('is_published', true).limit(4),
-  ]);
-
-  const extraSections = [];
-  const extraGrounded = [];
-  if (consRes.data?.length) {
-    extraGrounded.push({ type: 'conservation', count: consRes.data.length });
-    extraSections.push(`[Bantay Ibon Conservation Resources]\n${JSON.stringify(consRes.data)}`);
-  }
-  if (lawsRes.data?.length) {
-    extraGrounded.push({ type: 'laws', count: lawsRes.data.length });
-    extraSections.push(`[Bantay Ibon Wildlife Laws]\n${JSON.stringify(lawsRes.data)}`);
-  }
-  if (contactsRes.data?.length) {
-    extraGrounded.push({ type: 'contacts', count: contactsRes.data.length });
-    extraSections.push(`[Bantay Ibon Emergency Contacts]\n${JSON.stringify(contactsRes.data)}`);
-  }
-  if (helpRes.data?.length) {
-    extraGrounded.push({ type: 'help', count: helpRes.data.length });
-    extraSections.push(`[Bantay Ibon Help Articles]\n${JSON.stringify(helpRes.data)}`);
+  if (publicCatalogInFlight) {
+    return publicCatalogInFlight;
   }
 
-  publicCatalogCache = {
-    expiresAt: now + PUBLIC_CONTEXT_CACHE_TTL_MS,
-    species: spRes.data || [],
-    extraSections,
-    extraGrounded,
-  };
-  return publicCatalogCache;
+  publicCatalogInFlight = (async () => {
+    const [spRes, consRes, lawsRes, contactsRes, helpRes] = await Promise.all([
+      supabaseClient
+        .from('species')
+        .select('id, common_name, scientific_name, conservation_status, habitat, distribution, threats, description, appearance, diet, behavior, image_path, image_alt')
+        .eq('is_published', true)
+        .limit(150),
+      supabaseClient.from('conservation_resources').select('id, title, category, summary').eq('is_published', true).limit(4),
+      supabaseClient.from('wildlife_laws').select('id, title, republic_act_number, summary').eq('is_published', true).limit(4),
+      supabaseClient.from('emergency_contacts').select('id, organization, phone, email, region').eq('is_published', true).limit(4),
+      supabaseClient.from('help_articles').select('id, title, article_type, category').eq('is_published', true).limit(4),
+    ]);
+
+    const extraSections = [];
+    const extraGrounded = [];
+    if (consRes.data?.length) {
+      extraGrounded.push({ type: 'conservation', count: consRes.data.length });
+      const compactCons = consRes.data.map((r) => ({ id: r.id, title: r.title, category: r.category, summary: clipField(r.summary, 180) }));
+      extraSections.push(`[Bantay Ibon Conservation Resources]\n${JSON.stringify(compactCons)}`);
+    }
+    if (lawsRes.data?.length) {
+      extraGrounded.push({ type: 'laws', count: lawsRes.data.length });
+      const compactLaws = lawsRes.data.map((r) => ({ id: r.id, title: r.title, republic_act_number: r.republic_act_number, summary: clipField(r.summary, 180) }));
+      extraSections.push(`[Bantay Ibon Wildlife Laws]\n${JSON.stringify(compactLaws)}`);
+    }
+    if (contactsRes.data?.length) {
+      extraGrounded.push({ type: 'contacts', count: contactsRes.data.length });
+      extraSections.push(`[Bantay Ibon Emergency Contacts]\n${JSON.stringify(contactsRes.data)}`);
+    }
+    if (helpRes.data?.length) {
+      extraGrounded.push({ type: 'help', count: helpRes.data.length });
+      extraSections.push(`[Bantay Ibon Help Articles]\n${JSON.stringify(helpRes.data)}`);
+    }
+
+    publicCatalogCache = {
+      expiresAt: Date.now() + PUBLIC_CONTEXT_CACHE_TTL_MS,
+      species: spRes.data || [],
+      extraSections,
+      extraGrounded,
+    };
+    return publicCatalogCache;
+  })().finally(() => {
+    publicCatalogInFlight = null;
+  });
+
+  return publicCatalogInFlight;
 }
 
 // Sliding-window in-memory rate limiter
@@ -128,63 +164,74 @@ function extractKeywords(text) {
     .slice(0, 6);
 }
 
-async function retrieveSupabaseContext(supabaseClient, { queryText, priorContextText = '', speciesId, journalEntryId, userId }) {
+async function retrieveSupabaseContext(
+  supabaseClient,
+  { queryText, priorContextText = '', speciesId, journalEntryId, userId, catalogPromise = null }
+) {
   const groundedItems = [];
   const contextSections = [];
   let allPublishedSpecies = [];
   let matchedSpeciesList = [];
 
-  // 1. Specific species context if provided
-  if (speciesId) {
-    const { data: sp } = await supabaseClient
-      .from('species')
-      .select('id, common_name, scientific_name, conservation_status, description, appearance, habitat, distribution, diet, behavior, threats, external_website_url, image_path, image_alt')
-      .eq('id', speciesId)
-      .eq('is_published', true)
-      .maybeSingle();
-    if (sp) {
-      groundedItems.push({ type: 'species', id: sp.id, title: sp.common_name });
-      matchedSpeciesList.push(sp);
-      contextSections.push(`[Bantay Ibon Published Species Record]\n${JSON.stringify(sp)}`);
-    }
+  const catalogTask = (catalogPromise || getCachedPublicCatalog(supabaseClient)).catch(() => ({
+    species: [],
+    extraSections: [],
+    extraGrounded: [],
+  }));
+
+  const [spRes, entryRes, cached] = await Promise.all([
+    speciesId
+      ? supabaseClient
+          .from('species')
+          .select('id, common_name, scientific_name, conservation_status, description, appearance, habitat, distribution, diet, behavior, threats, external_website_url, image_path, image_alt')
+          .eq('id', speciesId)
+          .eq('is_published', true)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    journalEntryId && userId
+      ? supabaseClient
+          .from('bird_journal_entries')
+          .select('id, common_name, scientific_name, observation_date, location, description, physical_characteristics, behavior, notes, image_path, identification_status')
+          .eq('id', journalEntryId)
+          .eq('user_id', userId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    catalogTask,
+  ]);
+
+  const sp = spRes?.data;
+  if (sp) {
+    groundedItems.push({ type: 'species', id: sp.id, title: sp.common_name });
+    matchedSpeciesList.push(sp);
+    contextSections.push(`[Bantay Ibon Published Species Record]\n${JSON.stringify(compactSpeciesForPrompt(sp))}`);
   }
 
-  // 2. Private Bird Journal entry context (strictly owner-verified)
   let journalImagePath = null;
-  if (journalEntryId && userId) {
-    const { data: entry } = await supabaseClient
-      .from('bird_journal_entries')
-      .select('id, common_name, scientific_name, observation_date, location, description, physical_characteristics, behavior, notes, image_path, identification_status')
-      .eq('id', journalEntryId)
-      .eq('user_id', userId)
-      .maybeSingle();
-    if (entry) {
-      journalImagePath = entry.image_path || null;
-      contextSections.push(`[User Private Bird Journal Entry]\n${JSON.stringify(entry)}`);
-    }
+  const entry = entryRes?.data;
+  if (entry) {
+    journalImagePath = entry.image_path || null;
+    contextSections.push(`[User Private Bird Journal Entry]\n${JSON.stringify(entry)}`);
   }
 
-  // 3. Match published species and reference tables using cached public catalog
-  try {
-    const cached = await getCachedPublicCatalog(supabaseClient);
-    allPublishedSpecies = cached.species || [];
-    const matched = matchSpeciesForQuery(allPublishedSpecies, queryText, priorContextText, 4);
-    for (const s of matched) {
-      if (!matchedSpeciesList.some((m) => m.id === s.id)) {
-        matchedSpeciesList.push(s);
-      }
-      if (!groundedItems.some((g) => g.id === s.id)) {
-        groundedItems.push({ type: 'species', id: s.id, title: s.common_name });
-      }
+  allPublishedSpecies = cached?.species || [];
+  const matched = matchSpeciesForQuery(allPublishedSpecies, queryText, priorContextText, 4);
+  const compactMatched = [];
+  for (const s of matched) {
+    if (!matchedSpeciesList.some((m) => m.id === s.id)) {
+      matchedSpeciesList.push(s);
     }
-    if (matched.length) {
-      contextSections.push(`[Bantay Ibon Species Matches]\n${JSON.stringify(matched)}`);
+    if (!groundedItems.some((g) => g.id === s.id)) {
+      groundedItems.push({ type: 'species', id: s.id, title: s.common_name });
     }
-    groundedItems.push(...(cached.extraGrounded || []));
-    contextSections.push(...(cached.extraSections || []));
-  } catch {
-    // Non-fatal if public grant is unavailable
+    if (!sp || s.id !== sp.id) {
+      compactMatched.push(compactSpeciesForPrompt(s));
+    }
   }
+  if (compactMatched.length) {
+    contextSections.push(`[Bantay Ibon Species Matches]\n${JSON.stringify(compactMatched)}`);
+  }
+  groundedItems.push(...(cached?.extraGrounded || []));
+  contextSections.push(...(cached?.extraSections || []));
 
   return {
     groundedCount: groundedItems.length,
@@ -471,7 +518,11 @@ async function startServer() {
   });
 
   async function generateConversationTopicTitle(ai, messages, fallback = 'Bird Conversation') {
-    const heuristicTitle = deriveConversationTopicTitle(messages, fallback);
+    const cleanFallback = sanitizeConversationTitle(fallback, 'Bird Conversation');
+    const heuristicTitle = sanitizeConversationTitle(
+      deriveConversationTopicTitle(messages, cleanFallback),
+      cleanFallback
+    );
     if (!ai) return heuristicTitle;
 
     try {
@@ -486,8 +537,7 @@ Review this conversation between a user and Birdie (an AI bird expert):
 ---
 ${transcript.slice(-2500)}
 ---
-Generate a short, concise title (strictly 3 to 6 words maximum, Title Case, no quotes, no period, no punctuation) that captures the overall context and main topic of the conversation.
-Do NOT just echo the user's first message or greeting. Focus on the main bird species, habitat, location, or conservation issue discussed.
+Generate a short title (3 to 6 words, Title Case, no quotes, no period) capturing the main topic or bird species discussed.
 Examples:
 - Philippine Eagle Conservation Status
 - Palawan Blue Flycatcher Sighting
@@ -495,25 +545,32 @@ Examples:
 - Wildlife Law Protection Penalties
 - Cebu Flowerpecker Habitat Threats
 
-Concise Title:`;
+Return only the title text itself, with no prefix or label like "Title:" or "Concise Title:".`;
 
-      const res = await ai.models.generateContent({
-        model: GEMINI_MODEL,
-        contents: prompt,
-        config: {
-          maxOutputTokens: 25,
-          temperature: 0.2,
+      const res = await executeGeminiWithFallback({
+        attempts: GEMINI_TEXT_MODEL_CHAIN.slice(0, 3),
+        baseDelayMs: 200,
+        executeAttempt: async (step) => {
+          const titleConfig = {
+            maxOutputTokens: 25,
+            thinkingConfig: {
+              thinkingLevel: ThinkingLevel[step.thinkingLevel] || ThinkingLevel.MINIMAL,
+            },
+          };
+          if (!step.model.startsWith('gemini-4')) {
+            titleConfig.temperature = 0.2;
+          }
+          return ai.models.generateContent({
+            model: step.model,
+            contents: prompt,
+            config: titleConfig,
+          });
         },
       });
 
-      let raw = res.text?.trim() || '';
-      raw = raw.replace(/^["'`#*\s]+|["'`#*\s]+$/g, '');
-      raw = raw.replace(/^Title:\s*/i, '');
-      raw = raw.split('\n')[0].trim();
-      raw = raw.replace(/[.]+$/, '');
-
-      if (raw && raw.length >= 3 && raw.length <= 60 && !raw.includes('\n')) {
-        return raw;
+      const cleaned = sanitizeConversationTitle(res.text, '');
+      if (cleaned && cleaned.length >= 3) {
+        return cleaned;
       }
     } catch (err) {
       console.warn('AI title generation failed, using heuristic fallback:', err?.message || err);
@@ -749,33 +806,28 @@ ${journalContextText ? `\n${journalContextText}` : ''}`;
       : 'Analyze this uploaded photograph carefully using visual ornithological features to identify whether a bird is present, which species it is, your confidence, visual traits, similar species, and whether it matches the Bantay Ibon species catalog.';
 
     try {
-      let rawResponse = null;
-      const attempts = [
-        { model: GEMINI_MODEL, thinkingLevel: ThinkingLevel.LOW },
-        { model: GEMINI_FALLBACK_MODEL, thinkingLevel: ThinkingLevel.LOW },
-      ];
-
-      for (let i = 0; i < attempts.length; i += 1) {
-        const cfg = attempts[i];
-        try {
-          rawResponse = await ai.models.generateContent({
+      const rawResponse = await executeGeminiWithFallback({
+        attempts: GEMINI_VISION_MODEL_CHAIN,
+        baseDelayMs: 300,
+        onRetry: (step, err, delayMs) => {
+          console.log(
+            `Bird vision fallback: ${step.model} returned ${err?.status || 'transient error'}, switching model in ${delayMs}ms`
+          );
+        },
+        executeAttempt: async (cfg) =>
+          ai.models.generateContent({
             model: cfg.model,
             contents: { parts: [imagePart, { text: promptText }] },
             config: {
               systemInstruction: visionSystemInstruction,
-              thinkingConfig: { thinkingLevel: cfg.thinkingLevel },
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel[cfg.thinkingLevel] || ThinkingLevel.MINIMAL,
+              },
               responseMimeType: 'application/json',
               responseSchema,
             },
-          });
-          break;
-        } catch (err) {
-          const mapped = formatGeminiApiError(err);
-          if (!mapped.retryable || i === attempts.length - 1) {
-            throw err;
-          }
-        }
-      }
+          }),
+      });
 
       const rawText = String(rawResponse?.text || '{}').trim();
       let parsed = {};
@@ -859,6 +911,13 @@ ${journalContextText ? `\n${journalContextText}` : ''}`;
       });
     }
 
+    // Start warming public catalog immediately alongside auth validation
+    const publicCatalogPromise = getCachedPublicCatalog(createScopedSupabase()).catch(() => ({
+      species: [],
+      extraSections: [],
+      extraGrounded: [],
+    }));
+
     const authHeader = req.headers.authorization || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
     let user = null;
@@ -907,34 +966,41 @@ ${journalContextText ? `\n${journalContextText}` : ''}`;
     const sbClient = createScopedSupabase(token);
 
     // Verify or create conversation for authenticated users
+    const isNewConversation = Boolean(user && !conversationId);
     let activeConversationId = conversationId;
+    let existingConversationTitle = null;
     let priorMessages = [];
+    let userMsgInsertPromise = null;
 
     if (user) {
       if (activeConversationId) {
-        const { data: conv, error: convErr } = await sbClient
-          .from('ai_conversations')
-          .select('id, user_id')
-          .eq('id', activeConversationId)
-          .eq('user_id', user.id)
-          .maybeSingle();
+        const [{ data: conv, error: convErr }, { data: hist }] = await Promise.all([
+          sbClient
+            .from('ai_conversations')
+            .select('id, user_id, title')
+            .eq('id', activeConversationId)
+            .eq('user_id', user.id)
+            .maybeSingle(),
+          sbClient
+            .from('ai_messages')
+            .select('role, content')
+            .eq('conversation_id', activeConversationId)
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(10),
+        ]);
 
         if (convErr || !conv) {
           return res.status(403).json({ error: 'You do not have permission to access this conversation.' });
         }
-
-        const { data: hist } = await sbClient
-          .from('ai_messages')
-          .select('role, content')
-          .eq('conversation_id', activeConversationId)
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(10);
-
+        existingConversationTitle = sanitizeConversationTitle(conv.title, 'Bird Conversation');
         priorMessages = (hist || []).reverse();
       } else {
-        const titlePreview = deriveConversationTopicTitle(
-          cleanMessage || (attachment?.name ? `Analysis: ${attachment.name}` : ''),
+        const titlePreview = sanitizeConversationTitle(
+          deriveConversationTopicTitle(
+            cleanMessage || (attachment?.name ? `Analysis: ${attachment.name}` : ''),
+            'Bird Conversation'
+          ),
           'Bird Conversation'
         );
         const { data: createdConv, error: createErr } = await sbClient
@@ -948,16 +1014,17 @@ ${journalContextText ? `\n${journalContextText}` : ''}`;
             species_id: speciesId || null,
             journal_entry_id: journalEntryId || null,
           })
-          .select('id')
+          .select('id, title')
           .single();
 
         if (createErr || !createdConv) {
           return res.status(500).json({ error: 'Unable to initialize your AI conversation in the database.' });
         }
         activeConversationId = createdConv.id;
+        existingConversationTitle = createdConv.title;
       }
 
-      // Persist user message once before streaming starts (skip duplicate if retrying same last prompt)
+      // Persist user message without blocking RAG/Gemini stream startup
       const persistedUserContent = cleanMessage || `Analyze attached file: ${attachment?.name || 'attachment'}`;
       let shouldInsertUserMsg = true;
       if (retry && priorMessages.length > 0) {
@@ -969,19 +1036,19 @@ ${journalContextText ? `\n${journalContextText}` : ''}`;
       }
 
       if (shouldInsertUserMsg) {
-        const { error: msgInsertErr } = await sbClient.from('ai_messages').insert({
-          conversation_id: activeConversationId,
-          user_id: user.id,
-          role: 'user',
-          content: persistedUserContent,
-          attachment_path: attachment?.path || null,
-          attachment_type: attachment?.type || null,
-          attachment_name: attachment?.name || null,
-        });
-
-        if (msgInsertErr) {
-          return res.status(500).json({ error: 'Unable to save your message.' });
-        }
+        userMsgInsertPromise = sbClient
+          .from('ai_messages')
+          .insert({
+            conversation_id: activeConversationId,
+            user_id: user.id,
+            role: 'user',
+            content: persistedUserContent,
+            attachment_path: attachment?.path || null,
+            attachment_type: attachment?.type || null,
+            attachment_name: attachment?.name || null,
+          })
+          .then((r) => r)
+          .catch((err) => ({ error: err }));
       }
     } else if (Array.isArray(guestHistory)) {
       priorMessages = guestHistory
@@ -989,7 +1056,7 @@ ${journalContextText ? `\n${journalContextText}` : ''}`;
         .slice(-6);
     }
 
-    // Retrieve RAG context & optional attachment
+    // Retrieve RAG context & optional attachment concurrently
     const priorContextText = priorMessages.slice(-4).map((m) => m.content).join('\n');
     let rag;
     let attachmentPart = null;
@@ -1001,6 +1068,7 @@ ${journalContextText ? `\n${journalContextText}` : ''}`;
           speciesId,
           journalEntryId,
           userId: user?.id || null,
+          catalogPromise: publicCatalogPromise,
         }),
         user && attachment?.path
           ? fetchPrivateAttachmentPart(sbClient, attachment.path, user.id, attachment.type)
@@ -1011,7 +1079,12 @@ ${journalContextText ? `\n${journalContextText}` : ''}`;
 
       if (!attachmentPart && user && rag.journalImagePath && contextType === 'journal') {
         try {
-          attachmentPart = await fetchPrivateAttachmentPart(sbClient, rag.journalImagePath, user.id, 'image/jpeg');
+          attachmentPart = await fetchPrivateAttachmentPart(
+            sbClient,
+            rag.journalImagePath,
+            user.id,
+            inferImageMimeType(rag.journalImagePath)
+          );
         } catch {
           // Non-fatal if journal image mime differs or is missing
         }
@@ -1072,61 +1145,63 @@ ${rag.contextText ? `Bantay Ibon Database Context:\n${rag.contextText}` : 'No sp
       },
     });
 
-    const config = {
-      systemInstruction,
-      thinkingConfig: {
-        thinkingLevel: ThinkingLevel.MINIMAL,
-      },
-    };
-
     let accumulated = '';
     try {
-      let responseStream = null;
-      const streamAttempts = [
-        { model: GEMINI_MODEL, thinkingLevel: ThinkingLevel.MINIMAL },
-        { model: GEMINI_FALLBACK_MODEL, thinkingLevel: ThinkingLevel.LOW },
-      ];
-      for (let attempt = 0; attempt < streamAttempts.length; attempt += 1) {
-        if (clientAborted) break;
-        const step = streamAttempts[attempt];
-        try {
-          responseStream = await ai.models.generateContentStream({
+      const streamedText = await executeGeminiWithFallback({
+        attempts: GEMINI_TEXT_MODEL_CHAIN,
+        baseDelayMs: 250,
+        shouldAbort: () => clientAborted,
+        onRetry: (step, err, delayMs) => {
+          console.log(
+            `Gemini stream fallback: ${step.model} returned ${err?.status || 'transient error'}, switching model in ${delayMs}ms`
+          );
+        },
+        executeAttempt: async (step) => {
+          const responseStream = await ai.models.generateContentStream({
             model: step.model,
             contents,
             config: {
-              ...config,
-              thinkingConfig: { thinkingLevel: step.thinkingLevel },
+              systemInstruction,
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel[step.thinkingLevel] || ThinkingLevel.MINIMAL,
+              },
             },
           });
-          break;
-        } catch (startErr) {
-          const classified = formatGeminiApiError(startErr);
-          if (!classified.retryable || attempt === streamAttempts.length - 1) {
-            throw startErr;
+          let localText = '';
+          try {
+            for await (const chunk of responseStream) {
+              if (clientAborted) break;
+              const textChunk = chunk.text;
+              if (textChunk) {
+                localText += textChunk;
+                accumulated += textChunk;
+                writeSseEvent(res, 'token', { text: textChunk });
+              }
+            }
+          } catch (streamErr) {
+            if (localText.length > 0) {
+              streamErr.__nonRetryableAfterOutput = true;
+            }
+            throw streamErr;
           }
-        }
-      }
-
-      if (responseStream) {
-        for await (const chunk of responseStream) {
-          if (clientAborted) break;
-          const textChunk = chunk.text;
-          if (textChunk) {
-            accumulated += textChunk;
-            writeSseEvent(res, 'token', { text: textChunk });
+          if (!clientAborted && !localText) {
+            const emptyErr = new Error('Empty response stream from Gemini model.');
+            emptyErr.status = 503;
+            throw emptyErr;
           }
-        }
+          return localText;
+        },
+      });
+      if (typeof streamedText === 'string' && streamedText.length > 0) {
+        accumulated = streamedText;
       }
 
       if (!clientAborted && accumulated) {
-        let generatedTitle = null;
+        let generatedTitle = existingConversationTitle;
         if (user && activeConversationId) {
-          await sbClient.from('ai_messages').insert({
-            conversation_id: activeConversationId,
-            user_id: user.id,
-            role: 'assistant',
-            content: accumulated,
-          });
+          if (userMsgInsertPromise) {
+            await userMsgInsertPromise;
+          }
 
           const fullHistory = [
             ...priorMessages,
@@ -1134,20 +1209,35 @@ ${rag.contextText ? `Bantay Ibon Database Context:\n${rag.contextText}` : 'No sp
             { role: 'assistant', content: accumulated },
           ];
 
-          generatedTitle = await generateConversationTopicTitle(
-            ai,
-            fullHistory,
-            deriveConversationTopicTitle(fullHistory, 'Bird Conversation')
-          );
+          if (isNewConversation) {
+            const heuristicTitle = sanitizeConversationTitle(
+              deriveConversationTopicTitle(fullHistory, 'Bird Conversation'),
+              'Bird Conversation'
+            );
+            generatedTitle =
+              heuristicTitle !== 'Bird Conversation'
+                ? heuristicTitle
+                : await generateConversationTopicTitle(ai, fullHistory, 'Bird Conversation');
+          }
 
-          await sbClient
-            .from('ai_conversations')
-            .update({
-              title: generatedTitle,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', activeConversationId)
-            .eq('user_id', user.id);
+          const convPatch = { updated_at: new Date().toISOString() };
+          if (generatedTitle && isNewConversation) {
+            convPatch.title = generatedTitle;
+          }
+
+          await Promise.all([
+            sbClient.from('ai_messages').insert({
+              conversation_id: activeConversationId,
+              user_id: user.id,
+              role: 'assistant',
+              content: accumulated,
+            }),
+            sbClient
+              .from('ai_conversations')
+              .update(convPatch)
+              .eq('id', activeConversationId)
+              .eq('user_id', user.id),
+          ]);
         }
 
         const finalMatched = matchSpeciesForQuery(
@@ -1231,16 +1321,20 @@ ${rag.contextText ? `Bantay Ibon Database Context:\n${rag.contextText}` : 'No sp
       .order('created_at', { ascending: true })
       .limit(16);
 
+    const cleanCurrentTitle = sanitizeConversationTitle(conv.title, '');
     if (!msgs || msgs.length === 0) {
-      return res.json({ title: conv.title || 'Bird Conversation' });
+      return res.json({ title: cleanCurrentTitle || 'Bird Conversation' });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
     const ai = apiKey && apiKey !== 'MY_GEMINI_API_KEY' ? new GoogleGenAI({ apiKey }) : null;
-    const newTitle = await generateConversationTopicTitle(
-      ai,
-      msgs,
-      deriveConversationTopicTitle(msgs, conv.title || 'Bird Conversation')
+    const newTitle = sanitizeConversationTitle(
+      await generateConversationTopicTitle(
+        ai,
+        msgs,
+        deriveConversationTopicTitle(msgs, cleanCurrentTitle || 'Bird Conversation')
+      ),
+      'Bird Conversation'
     );
 
     if (newTitle && newTitle !== conv.title) {

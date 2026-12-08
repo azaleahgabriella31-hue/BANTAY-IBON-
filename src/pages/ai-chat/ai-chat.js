@@ -4,6 +4,7 @@ import {
   escapeHtml,
   formatFileSizeLabel,
   renderSafeMarkdown,
+  sanitizeConversationTitle,
   shouldShowStarterSuggestions,
   validateUploadFile,
 } from '../../shared/js/utils/pure-logic.js';
@@ -12,6 +13,7 @@ import {
   deleteConversation,
   fetchConversationMessages,
   fetchUserConversations,
+  renameConversation,
   uploadAiAttachment,
 } from '../../shared/js/services/ai-chat-service.js';
 import { identifyBirdImage, streamGeminiChat } from '../../shared/js/services/gemini-stream-service.js';
@@ -227,9 +229,11 @@ function renderConversationSidebar() {
     return;
   }
 
-  const filtered = conversations.filter((c) =>
-    !searchFilter || String(c.title || '').toLowerCase().includes(searchFilter)
-  );
+  const filtered = conversations.filter((c) => {
+    if (!searchFilter) return true;
+    const clean = sanitizeConversationTitle(c.title, 'Bird Conversation');
+    return clean.toLowerCase().includes(searchFilter);
+  });
 
   if (filtered.length === 0) {
     listEl.innerHTML = `<p class="form-hint" style="padding:12px;">${conversations.length === 0 ? 'No saved conversations yet.' : 'No matching conversations.'}</p>`;
@@ -237,17 +241,18 @@ function renderConversationSidebar() {
   }
 
   listEl.innerHTML = filtered
-    .map(
-      (conv) => `
+    .map((conv) => {
+      const displayTitle = sanitizeConversationTitle(conv.title, 'Bird Conversation');
+      return `
       <div class="ai-conv-item ${conv.id === activeConvId ? 'is-active' : ''}">
-        <button type="button" class="ai-conv-item__btn" data-select-conv="${escapeHtml(conv.id)}" title="${escapeHtml(conv.title || 'Bird Conversation')}">
-          <span class="ai-conv-item__title">${escapeHtml(conv.title || 'Bird Conversation')}</span>
+        <button type="button" class="ai-conv-item__btn" data-select-conv="${escapeHtml(conv.id)}" title="${escapeHtml(displayTitle)}">
+          <span class="ai-conv-item__title">${escapeHtml(displayTitle)}</span>
           <span class="ai-conv-item__date">${escapeHtml(new Date(conv.updated_at || conv.created_at).toLocaleDateString())}</span>
         </button>
-        <button type="button" class="btn btn-sm btn-ghost" data-delete-conv="${escapeHtml(conv.id)}" aria-label="Delete conversation ${escapeHtml(conv.title || '')}" style="min-height:28px; padding:2px 8px;">&times;</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-delete-conv="${escapeHtml(conv.id)}" aria-label="Delete conversation ${escapeHtml(displayTitle)}" style="min-height:28px; padding:2px 8px;">&times;</button>
       </div>
-    `
-    )
+    `;
+    })
     .join('');
 
   listEl.querySelectorAll('[data-select-conv]').forEach((btn) => {
@@ -289,7 +294,8 @@ async function loadConversationThread(convId) {
 
   activeConvId = convId;
   window.sessionStorage.setItem(ACTIVE_CONV_KEY, activeConvId);
-  document.getElementById('active-conv-title').textContent = conv.title || 'Bird Conversation';
+  const displayTitle = sanitizeConversationTitle(conv.title, 'Bird Conversation');
+  document.getElementById('active-conv-title').textContent = displayTitle;
   const host = document.getElementById('active-conv-actions');
   if (host) host.innerHTML = '';
   renderConversationSidebar();
@@ -322,28 +328,41 @@ async function loadConversationThread(convId) {
 
 async function autoUpgradeConversationTitle(convId, currentTitle) {
   if (!currentUser || !convId) return;
-  const trimmed = String(currentTitle || '').trim();
-  const needsUpgrade =
-    !trimmed ||
-    trimmed === 'New Bird Conversation' ||
-    trimmed === 'Bird Conversation' ||
-    trimmed.length > 38 ||
-    /\?$/.test(trimmed) ||
-    /^(can you|what is|tell me|how do|please|where can|which bird|could you|i want to)/i.test(trimmed);
+  const rawTrimmed = String(currentTitle || '').trim();
+  const sanitized = sanitizeConversationTitle(rawTrimmed, '');
+  const isGeneric =
+    !sanitized ||
+    sanitized === 'New Bird Conversation' ||
+    sanitized === 'Bird Conversation';
+  const looksLikeRawQuestion =
+    (sanitized.length > 38 && /\?$/.test(sanitized)) ||
+    /^(can you|what is|tell me|how do|please|where can|which bird|could you|i want to)/i.test(sanitized);
 
-  if (needsUpgrade) {
-    try {
-      const newTitle = await autoGenerateConversationTitle(convId);
-      if (newTitle && newTitle !== currentTitle) {
-        if (activeConvId === convId) {
-          const titleEl = document.getElementById('active-conv-title');
-          if (titleEl) titleEl.textContent = newTitle;
-        }
-        await refreshConversations();
-      }
-    } catch {
-      // Non-blocking background enhancement
+  if (!isGeneric && !looksLikeRawQuestion) {
+    if (sanitized !== rawTrimmed) {
+      renameConversation(currentUser.id, convId, sanitized)
+        .then(() => {
+          const item = conversations.find((c) => c.id === convId);
+          if (item) item.title = sanitized;
+          renderConversationSidebar();
+        })
+        .catch(() => {});
     }
+    return;
+  }
+
+  try {
+    const rawNewTitle = await autoGenerateConversationTitle(convId);
+    const cleanNewTitle = sanitizeConversationTitle(rawNewTitle, '');
+    if (cleanNewTitle && cleanNewTitle !== rawTrimmed) {
+      if (activeConvId === convId) {
+        const titleEl = document.getElementById('active-conv-title');
+        if (titleEl) titleEl.textContent = cleanNewTitle;
+      }
+      await refreshConversations();
+    }
+  } catch {
+    // Non-blocking background enhancement
   }
 }
 
@@ -488,7 +507,12 @@ async function runStreamForBubble({ text, attachmentSnapshot, assistantBubble, r
         window.sessionStorage.setItem(ACTIVE_CONV_KEY, activeConvId);
         if (idRes.conversationTitle) {
           const activeTitleEl = document.getElementById('active-conv-title');
-          if (activeTitleEl) activeTitleEl.textContent = idRes.conversationTitle;
+          if (activeTitleEl) {
+            activeTitleEl.textContent = sanitizeConversationTitle(
+              idRes.conversationTitle,
+              'Bird Photo Identification'
+            );
+          }
         }
         await refreshConversations();
       } else if (!currentUser && idRes?.identification?.commonName) {
@@ -524,11 +548,10 @@ async function runStreamForBubble({ text, attachmentSnapshot, assistantBubble, r
       guestHistory,
       retry,
       signal: activeController.signal,
-      onMeta: async (meta) => {
+      onMeta: (meta) => {
         if (meta?.conversationId && currentUser && !activeConvId) {
           activeConvId = meta.conversationId;
           window.sessionStorage.setItem(ACTIVE_CONV_KEY, activeConvId);
-          await refreshConversations();
         }
       },
       onToken: (chunk) => {
@@ -542,13 +565,21 @@ async function runStreamForBubble({ text, attachmentSnapshot, assistantBubble, r
           window.sessionStorage.setItem(ACTIVE_CONV_KEY, activeConvId);
           if (doneMeta.conversationTitle) {
             const activeTitleEl = document.getElementById('active-conv-title');
-            if (activeTitleEl) activeTitleEl.textContent = doneMeta.conversationTitle;
+            if (activeTitleEl) {
+              activeTitleEl.textContent = sanitizeConversationTitle(
+                doneMeta.conversationTitle,
+                'Bird Conversation'
+              );
+            }
           }
           await refreshConversations();
         } else if (!currentUser && accumulated) {
           guestHistory.push({ role: 'user', content: messageText });
           guestHistory.push({ role: 'assistant', content: accumulated });
-          const guestTitle = deriveConversationTopicTitle(guestHistory, 'Bird Conversation');
+          const guestTitle = sanitizeConversationTitle(
+            deriveConversationTopicTitle(guestHistory, 'Bird Conversation'),
+            'Bird Conversation'
+          );
           const activeTitleEl = document.getElementById('active-conv-title');
           if (activeTitleEl) activeTitleEl.textContent = guestTitle;
         }

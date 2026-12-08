@@ -1357,6 +1357,32 @@ export function buildQuizSummaryData(attempt = {}, answers = []) {
   };
 }
 
+const TITLE_PREFIX_REGEX = /^(?:(?:concise|short|conversation|topic|chat|generated|suggested)\s+)?title\s*:\s*/i;
+const BARE_TITLE_LABEL_REGEX = /^(?:(?:concise|short|conversation|topic|chat|generated|suggested)\s+)?title\s*:?\s*$/i;
+
+export function sanitizeConversationTitle(rawTitle, fallbackTitle = 'Bird Conversation') {
+  const raw = String(rawTitle || '').trim();
+  if (!raw) return fallbackTitle;
+
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^["'`#*\s]+|["'`#*\s]+$/g, '').trim())
+    .filter(Boolean);
+
+  for (const line of lines) {
+    let cleaned = line.replace(TITLE_PREFIX_REGEX, '').trim();
+    cleaned = cleaned.replace(/^["'`#*\s:-]+|["'`#*\s]+$/g, '').replace(/[.]+$/, '').trim();
+    if (!cleaned || BARE_TITLE_LABEL_REGEX.test(cleaned)) {
+      continue;
+    }
+    if (cleaned.length >= 3) {
+      return cleaned.replace(/\s+/g, ' ').slice(0, 60);
+    }
+  }
+
+  return fallbackTitle;
+}
+
 export function deriveConversationTopicTitle(messages, fallbackTitle = 'Bird Conversation') {
   let text = '';
   if (Array.isArray(messages)) {
@@ -1901,3 +1927,67 @@ export function detectRecoveryRedirectFromUrl(locationObj) {
   }
   return null;
 }
+
+export const GEMINI_TEXT_MODEL_CHAIN = [
+  { model: 'gemini-3.1-flash-lite', thinkingLevel: 'MINIMAL' },
+  { model: 'gemini-4-hydrogen', thinkingLevel: 'LOW' },
+  { model: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL' },
+];
+
+export const GEMINI_VISION_MODEL_CHAIN = [
+  { model: 'gemini-3.1-flash-lite', thinkingLevel: 'LOW' },
+  { model: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL' },
+  { model: 'gemini-4-hydrogen', thinkingLevel: 'LOW' },
+];
+
+export function inferImageMimeType(pathOrName, fallback = 'image/jpeg') {
+  const lower = String(pathOrName || '').trim().toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  return fallback;
+}
+
+export async function executeGeminiWithFallback({
+  attempts = GEMINI_TEXT_MODEL_CHAIN,
+  executeAttempt,
+  onRetry,
+  shouldAbort,
+  sleepFn = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  baseDelayMs = 250,
+}) {
+  if (!Array.isArray(attempts) || attempts.length === 0) {
+    throw new Error('No Gemini model attempts configured.');
+  }
+  let lastErr = null;
+  for (let i = 0; i < attempts.length; i += 1) {
+    if (shouldAbort?.()) {
+      return undefined;
+    }
+    const step = attempts[i];
+    try {
+      return await executeAttempt(step, i);
+    } catch (err) {
+      lastErr = err;
+      if (shouldAbort?.()) {
+        return undefined;
+      }
+      if (err?.__nonRetryableAfterOutput) {
+        throw err;
+      }
+      const mapped = formatGeminiApiError(err);
+      const status = Number(err?.status || err?.statusCode || err?.error?.code || 0);
+      const canFallback = mapped.retryable || status === 404;
+      if (!canFallback || i === attempts.length - 1) {
+        throw err;
+      }
+      const delayMs = Math.min(1500, Math.round(baseDelayMs * Math.pow(1.6, i)));
+      onRetry?.(step, err, delayMs, i);
+      if (delayMs > 0) {
+        await sleepFn(delayMs);
+      }
+    }
+  }
+  throw lastErr;
+}
+

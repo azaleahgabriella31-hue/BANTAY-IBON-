@@ -5,7 +5,7 @@
 import { GoogleGenAI } from 'npm:@google/genai';
 import { createClient } from 'npm:@supabase/supabase-js';
 
-const MODEL = 'gemini-3.5-flash-lite';
+const MODEL = 'gemini-3.1-flash-lite';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
